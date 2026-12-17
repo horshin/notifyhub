@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NotifyHub — платформа многоканальных уведомлений</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🔔</span>
+      <div>
+        <h1>NotifyHub</h1>
+        <p>Multi-Channel Notification &amp; Messaging Platform</p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="send" class="active">Отправка</button>
+      <button data-tab="log">Журнал</button>
+      <button data-tab="templates">Шаблоны</button>
+      <button data-tab="patterns">Паттерны</button>
+      <button data-tab="settings">Настройки</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= ОТПРАВКА ================= -->
+    <section id="tab-send" class="tab active">
+      <div class="grid two">
+        <div class="card">
+          <h2>Новое уведомление</h2>
+          <form id="compose" autocomplete="off">
+            <label>Шаблон (Prototype)
+              <select id="f-template"><option value="">— без шаблона —</option></select>
+            </label>
+            <label>Получатель
+              <input id="f-recipient" placeholder="user@mail.kz, +77011234567 или @username" />
+            </label>
+            <label>Заголовок
+              <input id="f-title" placeholder="Например: Ваш заказ отправлен" />
+            </label>
+            <label>Текст сообщения <span class="muted" id="f-count">0/1000</span>
+              <textarea id="f-body" rows="4" placeholder="Текст уведомления..."></textarea>
+            </label>
+
+            <fieldset>
+              <legend>Каналы (Factory Method)</legend>
+              <div class="chips" id="f-channels">
+                <label><input type="checkbox" value="email" checked /> ✉️ Email</label>
+                <label><input type="checkbox" value="sms" /> 💬 SMS</label>
+                <label><input type="checkbox" value="push" /> 🔔 Push</label>
+                <label><input type="checkbox" value="telegram" /> ✈️ Telegram</label>
+              </div>
+            </fieldset>
+
+            <div class="grid two tight">
+              <label>Приоритет
+                <select id="f-priority">
+                  <option value="low">Низкий</option>
+                  <option value="normal" selected>Обычный</option>
+                  <option value="high">Срочный</option>
+                </select>
+              </label>
+              <label>Стратегия доставки (Strategy)
+                <select id="f-strategy"></select>
+              </label>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="primary">Отправить</button>
+              <button type="button" id="btn-save-draft" title="Memento">💾 Сохранить черновик</button>
+              <button type="button" id="btn-restore-draft" title="Memento">↩ Восстановить (<span id="draft-count">0</span>)</button>
+              <button type="button" id="btn-undo" title="Command">⎌ Отменить последнюю (<span id="undo-count">0</span>)</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Результат</h2>
+          <div id="result" class="result empty">Здесь появится результат отправки.</div>
+          <h3>Поток событий <small class="muted">(Observer → EventBus)</small></h3>
+          <ul id="event-feed" class="feed"></ul>
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <!-- ================= ЖУРНАЛ ================= -->
+    <section id="tab-log" class="tab">
+      <div class="card">
+        <div class="row-between">
+          <h2>Журнал уведомлений</h2>
+          <select id="log-filter">
+            <option value="">Все состояния</option>
+            <option value="delivered">Доставлено</option>
+            <option value="failed">Ошибка</option>
+            <option value="rejected">Отклонено</option>
+            <option value="recalled">Отозвано</option>
+          </select>
+        </div>
+        <table class="table">
+          <thead>
+            <tr><th>ID</th><th>Время</th><th>Получатель</th><th>Заголовок</th><th>Каналы</th><th>Состояние (State)</th><th>Переходы</th></tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+        <p class="muted" id="log-empty">Пока ничего не отправлено.</p>
+      </div>
+    </section>
+
+    <!-- ================= ШАБЛОНЫ ================= -->
+    <section id="tab-templates" class="tab">
+      <div class="card">
+        <h2>Шаблоны сообщений (Prototype)</h2>
+        <p class="muted">Шаблон — прототип. При выборе он клонируется (<code>clone()</code>), а переменные
+          <code>{name}</code>, <code>{order}</code> подставляются в копию. Оригинал не меняется.</p>
+        <div class="tpl-grid" id="tpl-list"></div>
+      </div>
+    </section>
+
+    <!-- ================= ПАТТЕРНЫ ================= -->
+    <section id="tab-patterns" class="tab">
+      <div class="card">
+        <h2>Использованные паттерны проектирования</h2>
+        <p class="muted">В проекте использовано 15 паттернов GoF из трёх групп. Ниже для каждого указано, какую задачу он решает и в каком файле реализован.</p>
+        <div id="pattern-list" class="pattern-list"></div>
+      </div>
+      <div class="card">
+        <h2>Как проходит одна отправка</h2>
+        <ol class="flow">
+          <li><b>Builder</b> собирает объект <code>NotificationItem</code> из полей формы.</li>
+          <li><b>Command</b> <code>SendNotificationCommand</code> попадает в <code>CommandHistory</code> (можно отменить).</li>
+          <li><b>Facade</b> <code>NotificationFacade.send()</code> — единая точка входа.</li>
+          <li><b>Chain of Responsibility</b>: обязательные поля → каналы → длина → спам → тихий режим.</li>
+          <li><b>State</b>: Черновик → В очереди.</li>
+          <li><b>Strategy</b> выбирает порядок обхода каналов.</li>
+          <li><b>Proxy</b> проверяет лимит → <b>Decorator</b>ы (шифрование, подпись, повторы) → канал.</li>
+          <li><b>Template Method</b> в канале: проверка адреса → форматирование → транспорт.</li>
+          <li><b>Adapter</b> переводит вызов в API стороннего провайдера (SMS / Push / Telegram).</li>
+          <li><b>State</b>: Доставлено или Ошибка. <b>Observer</b> оповещает журнал, статистику и ленту событий.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= НАСТРОЙКИ ================= -->
+    <section id="tab-settings" class="tab">
+      <div class="card narrow">
+        <h2>Настройки (Singleton <code>AppConfig</code>)</h2>
+        <label>Имя отправителя (используется SignatureDecorator)
+          <input id="s-sender" />
+        </label>
+        <label>Лимит отправок в минуту на канал (RateLimitProxy)
+          <input id="s-limit" type="number" min="1" max="100" />
+        </label>
+        <label>Вероятность сбоя провайдера, % (для демонстрации Retry и Failover)
+          <input id="s-fail" type="number" min="0" max="100" />
+        </label>
+        <label class="inline"><input id="s-quiet" type="checkbox" /> Тихий режим — только срочные сообщения (Chain of Responsibility)</label>
+        <div class="actions">
+          <button class="primary" id="s-save">Сохранить</button>
+          <button id="s-clear">Очистить журнал</button>
+        </div>
+        <p class="muted" id="s-msg"></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts"></div>
+
+  <footer>
+    NotifyHub · учебный проект по дисциплине «Паттерны проектирования ПО» · 2026
+  </footer>
+
+  <!-- Порядок важен: сначала паттерны (модель), затем контроллер/представление -->
+  <script src="js/patterns/creational.js"></script>
+  <script src="js/patterns/structural.js"></script>
+  <script src="js/patterns/behavioral.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
