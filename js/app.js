@@ -14,7 +14,10 @@ const cmdHistory = new CommandHistory(bus);      // Command
 const templates = new TemplateRegistry();     // Prototype
 DEFAULT_TEMPLATES.forEach(([id, t]) => templates.add(id, t));
 
-const CHANNEL_ICONS = { email: '✉️', sms: '💬', push: '🔔', telegram: '✈️' };
+const icon = (name) => `<svg><use href="#i-${name}" /></svg>`;
+const CHANNEL_NAMES = { email: 'Email', sms: 'SMS', push: 'Push', telegram: 'Telegram' };
+const chIcon = (c) => `<i title="${CHANNEL_NAMES[c] || c}">${icon(c)}</i>`;
+const LABEL_TO_STATE = { 'Черновик': 'draft', 'В очереди': 'queued', 'Доставлено': 'delivered', 'Ошибка': 'failed', 'Отклонено': 'rejected', 'Отозвано': 'recalled' };
 
 /* ---------------- Модель журнала (хранится в localStorage) ---------------- */
 const store = {
@@ -50,7 +53,9 @@ const store = {
 bus.subscribe('*', ({ event, notification, error }) => {
   const li = document.createElement('li');
   const t = new Date().toLocaleTimeString('ru-RU');
-  li.innerHTML = `<time>${t}</time> <code>${esc(event)}</code> ${notification ? esc(notification.id) : ''} ${error ? '— ' + esc(error) : ''}`;
+  const kind = event.split(':')[1] || '';
+  const cls = event.startsWith('history') ? 'e-history' : 'e-' + kind;
+  li.innerHTML = `<time>${t}</time><span class="ev ${cls}">${esc(event)}</span><span>${notification ? esc(notification.id) : ''}${error ? ' — ' + esc(error) : ''}</span>`;
   $('#event-feed').prepend(li);
   while ($('#event-feed').children.length > 30) $('#event-feed').lastChild.remove();
 });
@@ -67,11 +72,23 @@ bus.subscribe('notification:cancelled', ({ notification: n }) => toast(`Отоз
 bus.subscribe('history:changed', ({ size }) => { $('#undo-count').textContent = size; });
 
 /* ---------------- Вкладки ---------------- */
-$('#tabs').addEventListener('click', (e) => {
-  const tab = e.target.dataset.tab;
-  if (!tab) return;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b === e.target));
+function openTab(btn) {
+  const tab = btn.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + tab));
+  $('#page-title').textContent = btn.dataset.title;
+  $('#crumb').textContent = btn.dataset.title;
+  $('#page-desc').textContent = btn.dataset.desc;
+}
+$('#tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-tab]');
+  if (btn) openTab(btn);
+});
+// горячие клавиши 1–5
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const btn = document.querySelectorAll('#tabs button')[+e.key - 1];
+  if (btn) openTab(btn);
 });
 
 /* ---------------- Форма отправки ---------------- */
@@ -160,23 +177,31 @@ $('#btn-restore-draft').addEventListener('click', () => {
 });
 
 /* ---------------- Отрисовка ---------------- */
-function stateBadge(name, label) { return `<span class="badge s-${name}">${esc(label)}</span>`; }
+function stateBadge(name, label) { return `<span class="pill s-${name}">${esc(label)}</span>`; }
+
+function stepper(history) {
+  return `<div class="stepper">${history.map((l, i) =>
+    `${i ? '<span class="step-line"></span>' : ''}<span class="step ${i === history.length - 1 ? 'last' : ''}" style="--sc:var(--st-${LABEL_TO_STATE[l] || 'draft'})"><i></i>${esc(l)}</span>`).join('')}</div>`;
+}
 
 function renderResult(n) {
   const st = n.lifecycle.state;
+  const key = (name) => Object.keys(CHANNEL_NAMES).find((k) => CHANNEL_NAMES[k] === name) || 'send';
   const rows = (n.results || []).map((r) => `
       <li class="${r.ok ? 'ok' : 'err'}">
-        <b>${esc(r.channel)}</b> — ${r.ok ? 'доставлено' : 'ошибка'}
-        ${r.attempt ? `<span class="muted">(попытка ${r.attempt})</span>` : ''}
-        <div class="muted small">${esc(r.details || '')}</div>
+        <span class="ic">${icon(key(r.channel))}</span>
+        <div class="body"><b>${esc(r.channel)}</b> <span class="muted">· ${r.ok ? 'доставлено' : 'ошибка'}</span>
+          <div>${esc(r.details || '')}</div></div>
+        ${r.attempt ? `<span class="att">попытка ${r.attempt}</span>` : ''}
       </li>`).join('');
   $('#result').classList.remove('empty');
   $('#result').innerHTML = `
-    <div class="row-between"><code>${esc(n.id)}</code>${stateBadge(st.name, st.label)}</div>
-    <p class="muted small">Переходы состояний: ${n.lifecycle.history.map(esc).join(' → ')}</p>
+    <div class="res-top"><span class="res-id">${esc(n.id)}</span>${stateBadge(st.name, st.label)}</div>
+    ${stepper(n.lifecycle.history)}
     ${n.lifecycle.reason ? `<p class="err-text">${esc(n.lifecycle.reason)}</p>` : ''}
-    <p class="small">Стратегия: <b>${esc(DeliveryStrategyFactory.get(n.strategy).label)}</b></p>
-    <ul class="results">${rows}</ul>`;
+    <ul class="results">${rows}</ul>
+    <div class="res-meta"><span>Стратегия: <b>${esc(DeliveryStrategyFactory.get(n.strategy).label)}</b></span>
+      <span>Получатель: <b>${esc(n.recipient || '—')}</b></span></div>`;
 }
 
 function renderLog() {
@@ -185,13 +210,14 @@ function renderLog() {
   $('#log-empty').style.display = rows.length ? 'none' : 'block';
   $('#log-body').innerHTML = rows.map((r) => `
     <tr>
-      <td><code>${esc(r.id)}</code></td>
-      <td>${new Date(r.time).toLocaleString('ru-RU')}</td>
+      <td class="mono">${esc(r.id)}</td>
+      <td class="mono">${new Date(r.time).toLocaleTimeString('ru-RU')}</td>
       <td>${esc(r.recipient)}</td>
       <td>${esc(r.title)}</td>
-      <td>${r.channels.map((c) => CHANNEL_ICONS[c] || c).join(' ')}</td>
+      <td><div class="ch-icons">${r.channels.map(chIcon).join('')}</div></td>
       <td>${stateBadge(r.state, r.stateLabel)}</td>
-      <td class="small muted">${r.transitions.map(esc).join(' → ')}</td>
+      <td><div class="trail" title="${r.transitions.map(esc).join(' → ')}">${r.transitions.map((l, i) =>
+        `${i ? '<span class="ln"></span>' : ''}<i style="--sc:var(--st-${LABEL_TO_STATE[l]})"></i>`).join('')}</div></td>
     </tr>`).join('');
 }
 $('#log-filter').addEventListener('change', renderLog);
@@ -201,45 +227,48 @@ function renderStats() {
   const sent = store.records.flatMap((r) => r.results || []).filter((x) => x.ok);
   const cost = sent.reduce((a, x) => a + (x.cost || 0), 0);
   const items = [
-    ['Всего', store.records.length],
-    ['Доставлено', count('delivered')],
-    ['Ошибки', count('failed')],
-    ['Отклонено', count('rejected')],
-    ['Отозвано', count('recalled')],
-    ['Расходы, ₸', cost],
+    ['Всего', store.records.length, '#a78bfa'],
+    ['Доставлено', count('delivered'), '#3ddc97'],
+    ['Ошибки', count('failed'), '#ff5c6c'],
+    ['Отклонено', count('rejected'), '#ffb547'],
+    ['Отозвано', count('recalled'), '#c4b5fd'],
+    ['Расходы, ₸', cost, '#5aa8ff'],
   ];
-  $('#stats').innerHTML = items.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
+  $('#stats').innerHTML = items.map(([k, v, c]) =>
+    `<div class="stat" style="--sc:${c}"><span><i></i>${k}</span><b>${v}</b></div>`).join('');
 }
 
 function renderTemplates() {
+  const prio = { low: 'низкий', normal: 'обычный', high: 'срочный' };
   $('#tpl-list').innerHTML = templates.list().map(([id, t]) => `
     <div class="tpl">
-      <h3>${esc(t.name)}</h3>
-      <p><b>${esc(t.title)}</b></p>
-      <p class="muted">${esc(t.body)}</p>
-      <p>${t.channels.map((c) => CHANNEL_ICONS[c]).join(' ')} · приоритет: ${esc(t.priority)}</p>
-      <button data-tpl="${id}">Использовать</button>
+      <div class="tpl-top"><h3>${esc(t.name)}</h3><span class="prio ${t.priority}">${prio[t.priority]}</span></div>
+      <div class="preview"><b>${esc(t.title)}</b><p>${esc(t.body)}</p></div>
+      <div class="tpl-foot">
+        <div class="ch-icons">${t.channels.map(chIcon).join('')}</div>
+        <button class="btn" data-tpl="${id}">Использовать</button>
+      </div>
     </div>`).join('');
 }
 $('#tpl-list').addEventListener('click', (e) => {
-  const id = e.target.dataset.tpl;
+  const id = e.target.closest('[data-tpl]')?.dataset.tpl;
   if (!id) return;
   $('#f-template').value = id;
   applyTemplate(id);
-  document.querySelector('[data-tab="send"]').click();
+  openTab(document.querySelector('[data-tab="send"]'));
 });
 
 function renderPatterns() {
-  const groups = ['Порождающий', 'Структурный', 'Поведенческий'];
-  $('#pattern-list').innerHTML = groups.map((g) => `
-    <h3 class="group g-${groups.indexOf(g)}">${g === 'Порождающий' ? 'Порождающие' : g === 'Структурный' ? 'Структурные' : 'Поведенческие'}</h3>
+  const groups = [['Порождающий', 'Порождающие'], ['Структурный', 'Структурные'], ['Поведенческий', 'Поведенческие']];
+  $('#pattern-list').innerHTML = groups.map(([g, title], gi) => `
+    <h3 class="group g-${gi}">${title}</h3>
     <div class="pattern-grid">
       ${PATTERNS.filter((p) => p.group === g).map((p) => `
-        <article class="pattern g-${groups.indexOf(g)}">
-          <h4>${esc(p.name)}</h4>
+        <article class="pattern g-${gi}">
+          <div class="pattern-top"><span class="pattern-ic">${esc(p.name[0])}</span><h4>${esc(p.name)}</h4></div>
           <code>${esc(p.cls)}</code>
           <p>${esc(p.why)}</p>
-          <span class="muted small">js/patterns/${esc(p.file)}</span>
+          <span class="file">js/patterns/${esc(p.file)}</span>
         </article>`).join('')}
     </div>`).join('');
 }
@@ -304,4 +333,4 @@ renderStats();
 renderTemplates();
 renderPatterns();
 loadSettings();
-if (params.get('tab')) document.querySelector(`[data-tab="${params.get('tab')}"]`)?.click();
+if (params.get('tab')) { const b = document.querySelector(`[data-tab="${params.get('tab')}"]`); if (b) openTab(b); }
