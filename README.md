@@ -2,14 +2,25 @@
 
 Учебный проект по дисциплине **«Паттерны проектирования ПО» (SFT6212 Design Patterns)**.
 
-NotifyHub — веб-платформа для рассылки уведомлений через **Email, SMS, Push и Telegram**.
-В ней используются **15 паттернов GoF** из трёх групп: порождающие, структурные и поведенческие.
+NotifyHub — упрощённая админка магазина (заказы, склады, пользователи) со встроенной платформой
+уведомлений: при каждом событии система сама отправляет сообщение через **Email, SMS, Push или Telegram**.
+В проекте используются **15 паттернов GoF** из трёх групп: порождающие, структурные и поведенческие.
 
-![Панель управления](docs/screenshots/00-dashboard.png)
+**Сайт:** https://horshin.github.io/notifyhub/?demo
 
-![Новая рассылка](docs/screenshots/01-send.png)
+![Заказы](docs/screenshots/08-orders.png)
 
 ## Возможности
+
+**Админка**
+
+- заказы на день: фильтр по складу, интервалу доставки, курьеру, поиск по номеру, имени и телефону;
+- карточка заказа: собрать → передать курьеру → доставлен, отмена заказа, отмена последнего действия;
+- при смене статуса клиент автоматически получает уведомление по своим каналам;
+- три склада в двух городах: остатки, оприходование, перемещение между складами;
+- пользователи: клиенты и сотрудники, включение и выключение каналов уведомлений.
+
+**Уведомления**
 
 - отправка уведомления в один или несколько каналов;
 - три стратегии доставки: во все каналы / до первого успеха / сначала самый дешёвый;
@@ -29,7 +40,7 @@ NotifyHub — веб-платформа для рассылки уведомле
 2. Откройте `index.html` в браузере.
 
 Демо-режим с готовыми примерами: `index.html?demo`.
-Онлайн-версия работает через GitHub Pages: `https://<ваш-логин>.github.io/notifyhub/`.
+Онлайн-версия работает через GitHub Pages: https://horshin.github.io/notifyhub/.
 
 ## Структура
 
@@ -43,8 +54,13 @@ notifyhub/
 │   │   ├── structural.js    — Adapter, Decorator, Proxy, Facade
 │   │   └── behavioral.js    — Template Method, Strategy, Observer, Command,
 │   │                          Chain of Responsibility, State, Memento
+│   ├── admin/
+│   │   ├── model.js         — заказы (State, Command), склады (Factory Method,
+│   │   │                      Template Method), уведомления по событиям (Observer)
+│   │   └── views.js         — страницы админки
 │   ├── data.js              — шаблоны и описания паттернов
-│   └── app.js               — контроллер: связывает UI с доменной логикой
+│   ├── app.js               — контроллер рассылок
+│   └── ui.js                — меню, палитра команд, панель
 └── docs/screenshots/        — скриншоты
 ```
 
@@ -56,19 +72,19 @@ notifyhub/
 | № | Паттерн | Группа | Класс | Зачем |
 |---|---------|--------|-------|-------|
 | 1 | Singleton | Порождающий | `AppConfig` | единые настройки для всего приложения |
-| 2 | Factory Method | Порождающий | `ChannelFactory` | создание каналов по типу; новый канал добавляется без правки клиентского кода |
+| 2 | Factory Method | Порождающий | `ChannelFactory`, `DocumentFactory` | создание каналов и складских документов по типу без правки клиентского кода |
 | 3 | Builder | Порождающий | `NotificationBuilder` | пошаговая сборка уведомления с необязательными полями |
 | 4 | Prototype | Порождающий | `MessageTemplate.clone()` | шаблоны клонируются, оригинал не меняется |
 | 5 | Adapter | Структурный | `SmsAdapter`, `PushAdapter`, `TelegramAdapter` | приводят разные API провайдеров к одному `deliver()` |
 | 6 | Decorator | Структурный | `RetryDecorator`, `SignatureDecorator`, `EncryptionDecorator` | добавляют поведение каналу без изменения его класса |
 | 7 | Proxy | Структурный | `RateLimitProxy` | ограничивает число отправок в минуту |
 | 8 | Facade | Структурный | `NotificationFacade` | одна простая точка входа для UI |
-| 9 | Template Method | Поведенческий | `BaseChannel.send()` | общий алгоритм отправки, шаги переопределяются в подклассах |
+| 9 | Template Method | Поведенческий | `BaseChannel.send()`, `WarehouseDocument.post()` | общий алгоритм отправки и проведения документа, шаги переопределяются в подклассах |
 | 10 | Strategy | Поведенческий | `AllChannels`, `Failover`, `CheapestFirst` | выбор алгоритма доставки во время работы |
-| 11 | Observer | Поведенческий | `EventBus` | журнал, статистика и уведомления реагируют на события |
-| 12 | Command | Поведенческий | `SendNotificationCommand`, `CommandHistory` | отправка как объект, отмена (undo) |
+| 11 | Observer | Поведенческий | `EventBus` | смена статуса заказа и проведение документа запускают уведомления; журнал и экраны обновляются |
+| 12 | Command | Поведенческий | `SendNotificationCommand`, `OrderActionCommand` | отправка и действие с заказом как объект, отмена (undo) |
 | 13 | Chain of Responsibility | Поведенческий | `RequiredFields → Channels → Length → SpamFilter → QuietHours` | цепочка проверок |
-| 14 | State | Поведенческий | `NotificationContext`, `*State` | жизненный цикл и допустимые переходы |
+| 14 | State | Поведенческий | `NotificationContext`, `OrderContext`, `*State` | жизненный цикл уведомления и заказа, допустимые переходы |
 | 15 | Memento | Поведенческий | `DraftEditor`, `DraftMemento`, `DraftCaretaker` | сохранение и восстановление черновиков |
 
 ## Как проходит одна отправка
@@ -81,7 +97,24 @@ notifyhub/
           → State: Доставлено/Ошибка → Observer (журнал, статистика, тосты)
 ```
 
+## Как заказ превращается в уведомление
+
+```
+Кнопка «Собрать заказ» → OrderService.run() → OrderActionCommand (снимок для undo)
+          → OrderContext: State «Новый» → «Собран» (списание со склада)
+          → EventBus: order:changed → подписчик → NotificationBuilder + шаблон (Prototype)
+          → NotificationFacade.send() → … → SMS / Push клиенту
+```
+
 ## Скриншоты
+
+| Остатки | Пользователи |
+|---|---|
+| ![](docs/screenshots/09-stock.png) | ![](docs/screenshots/11-users.png) |
+
+| Новая рассылка | Перемещение |
+|---|---|
+| ![](docs/screenshots/01-send.png) | ![](docs/screenshots/10-transfers.png) |
 
 | Журнал | Шаблоны |
 |---|---|
