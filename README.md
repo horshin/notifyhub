@@ -86,3 +86,10 @@ notifyhub/
 | ![](docs/screenshots/02-log.png) | ![](docs/screenshots/03-templates.png) |
 
 ![Паттерны](docs/screenshots/04-patterns.png)
+
+## Авторы
+
+- Канат Бердикулов
+- Ансар Агаз
+
+Дисциплина «Паттерны проектирования ПО» (SFT6212), МУИТ, 2026.
