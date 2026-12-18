@@ -107,7 +107,7 @@ function renderOrderDetail() {
     </div>
     <div class="od-actions">
       ${ACTION_BTNS.map(([a, t, cls]) => `<button class="btn btn-sm ${cls}" data-act="${a}" ${ctx.can(a) ? '' : 'disabled'}>${t}</button>`).join('')}
-      <button class="btn btn-sm" data-act="undo" data-tip="Отменить последнее действие (Command)" ${orderService.history.size ? '' : 'disabled'}><svg><use href="#i-undo" /></svg></button>
+      <button class="btn btn-sm" data-act="undo" data-tip="Отменить последнее действие" ${orderService.history.size ? '' : 'disabled'}><svg><use href="#i-undo" /></svg></button>
       <button class="btn btn-sm" data-act="print">Накладная</button>
       <span class="push-right">${orderPill(o.state)}</span>
     </div>
@@ -143,11 +143,11 @@ function renderOrderDetail() {
       </section>
       <section class="od-two">
         <div>
-          <h3>История статусов <span class="tag">State</span></h3>
+          <h3>История статусов</h3>
           <ol class="timeline">${o.history.map((h) => `<li class="o-${h.state}"><i></i><b>${ORDER_LABELS[h.state]}</b><span>${fmtTime(h.time)}</span></li>`).join('')}</ol>
         </div>
         <div>
-          <h3>Уведомления клиенту <span class="tag">Observer → Facade</span></h3>
+          <h3>Уведомления клиенту</h3>
           <ul class="od-notes">${o.notifications.map((n) => `<li><span class="ch-icons">${n.channels.map(chIcon).join('')}</span>
             <div><b>${esc(n.title)}</b><small>${fmtTime(n.time)} · ${esc(n.id)}</small></div>${stateBadge(n.state, n.label)}</li>`).join('') ||
             '<li class="muted">При смене статуса клиенту автоматически уйдёт уведомление</li>'}</ul>

@@ -166,24 +166,29 @@ function seedAdmin() {
   stock.w2.p6 = 2; stock.w3.p9 = 1;                  // мало на складе — для подсветки
 
   const users = [
-    { id: 'u1', role: 'client', name: 'Айдана Сериккызы', phone: '+7 700 100 0001', email: 'aidana@example.kz', city: 'Алматы', channels: ['sms', 'push'] },
-    { id: 'u2', role: 'client', name: 'Тимур Ахметов', phone: '+7 700 100 0002', email: 'timur@example.kz', city: 'Алматы', channels: ['push'] },
-    { id: 'u3', role: 'client', name: 'Мадина Исаева', phone: '+7 700 100 0003', email: 'madina@example.kz', city: 'Алматы', channels: ['email'] },
-    { id: 'u4', role: 'client', name: 'Ержан Касымов', phone: '+7 700 100 0004', email: 'erzhan@example.kz', city: 'Астана', channels: ['sms', 'telegram'] },
-    { id: 'u5', role: 'client', name: 'Алия Нурланова', phone: '+7 700 100 0005', email: 'aliya@example.kz', city: 'Алматы', channels: ['email', 'sms'] },
-    { id: 'u6', role: 'client', name: 'Руслан Беков', phone: '+7 700 100 0006', email: 'ruslan@example.kz', city: 'Астана', channels: ['push', 'sms'] },
-    { id: 'u7', role: 'client', name: 'Камила Жумабаева', phone: '+7 700 100 0007', email: 'kamila@example.kz', city: 'Алматы', channels: ['telegram'] },
-    { id: 'u8', role: 'client', name: 'Даурен Оспанов', phone: '+7 700 100 0008', email: 'dauren@example.kz', city: 'Астана', channels: ['sms'] },
-    { id: 's1', role: 'storekeeper', name: 'Нурлан Абенов', phone: '+7 700 200 0001', email: 'sever@example.kz', warehouse: 'w1', channels: ['telegram'] },
-    { id: 's2', role: 'storekeeper', name: 'Сауле Маратова', phone: '+7 700 200 0002', email: 'yug@example.kz', warehouse: 'w2', channels: ['sms'] },
-    { id: 's3', role: 'storekeeper', name: 'Арман Тулегенов', phone: '+7 700 200 0003', email: 'esil@example.kz', warehouse: 'w3', channels: ['push'] },
-    { id: 's4', role: 'operator', name: 'Жанна Ким', phone: '+7 700 200 0004', email: 'operator@example.kz', city: 'Алматы', channels: ['email'] },
-    { id: 's5', role: 'courier', name: 'Ерлан К.', phone: '+7 700 300 0001', email: 'erlan@example.kz', city: 'Алматы', channels: ['push'] },
-    { id: 's6', role: 'courier', name: 'Асель Т.', phone: '+7 700 300 0002', email: 'asel@example.kz', city: 'Алматы', channels: ['push'] },
+    { id: 'u1', role: 'client', name: 'Айдана Сериккызы', phone: '+7 701 482 19 07', email: 'aidana.s@mail.kz', city: 'Алматы', channels: ['sms', 'push'] },
+    { id: 'u2', role: 'client', name: 'Тимур Ахметов', phone: '+7 777 305 62 41', email: 't.akhmetov@gmail.com', city: 'Алматы', channels: ['push'] },
+    { id: 'u3', role: 'client', name: 'Мадина Исаева', phone: '+7 705 911 27 80', email: 'madina_isaeva@inbox.kz', city: 'Алматы', channels: ['email'] },
+    { id: 'u4', role: 'client', name: 'Ержан Касымов', phone: '+7 747 260 13 95', email: 'erzhan.k@gmail.com', city: 'Астана', channels: ['sms', 'telegram'] },
+    { id: 'u5', role: 'client', name: 'Алия Нурланова', phone: '+7 702 638 44 12', email: 'aliya.nur@mail.kz', city: 'Алматы', channels: ['email', 'sms'] },
+    { id: 'u6', role: 'client', name: 'Руслан Беков', phone: '+7 775 150 89 36', email: 'beko.ruslan@gmail.com', city: 'Астана', channels: ['push', 'sms'] },
+    { id: 'u7', role: 'client', name: 'Камила Жумабаева', phone: '+7 708 427 70 53', email: 'kamila.zh@yandex.kz', city: 'Алматы', channels: ['telegram'] },
+    { id: 'u8', role: 'client', name: 'Даурен Оспанов', phone: '+7 771 893 06 28', email: 'd.ospanov@mail.kz', city: 'Астана', channels: ['sms'] },
+    { id: 's1', role: 'storekeeper', name: 'Нурлан Абенов', phone: '+7 700 214 58 61', email: 'sklad.sever@notifyhub.kz', warehouse: 'w1', channels: ['telegram'] },
+    { id: 's2', role: 'storekeeper', name: 'Сауле Маратова', phone: '+7 707 342 91 17', email: 'sklad.yug@notifyhub.kz', warehouse: 'w2', channels: ['sms'] },
+    { id: 's3', role: 'storekeeper', name: 'Арман Тулегенов', phone: '+7 778 506 23 49', email: 'sklad.esil@notifyhub.kz', warehouse: 'w3', channels: ['push'] },
+    { id: 's4', role: 'operator', name: 'Жанна Ким', phone: '+7 701 777 15 02', email: 'operator@notifyhub.kz', city: 'Алматы', channels: ['email'] },
+    { id: 's5', role: 'courier', name: 'Ерлан К.', phone: '+7 705 618 30 74', email: 'erlan.k@notifyhub.kz', city: 'Алматы', channels: ['push'] },
+    { id: 's6', role: 'courier', name: 'Асель Т.', phone: '+7 747 129 64 88', email: 'asel.t@notifyhub.kz', city: 'Алматы', channels: ['push'] },
   ];
 
-  const streets = ['ул. Садовая, 14', 'мкр. Солнечный, 8, кв. 21', 'пр. Мира, 102', 'ул. Озёрная, 5', 'ул. Весенняя, 33, кв. 4',
-    'мкр. Новый, 17', 'ул. Парковая, 9', 'пр. Победы, 61, кв. 70', 'ул. Лесная, 2', 'ул. Центральная, 45'];
+  const streets = {
+    'Алматы': ['ул. Жандосова, 58, кв. 112', 'мкр. Аксай-4, 27, кв. 9', 'ул. Розыбакиева, 247а', 'ул. Толе би, 186, кв. 37',
+      'мкр. Самал-2, 33', 'ул. Байзакова, 222, офис 3', 'мкр. Орбита-1, 12, кв. 48'],
+    'Астана': ['пр. Мангилик Ел, 19, кв. 204', 'ул. Кенесары, 70/1, кв. 15', 'ул. Сыганак, 10, кв. 61'],
+  };
+  const notes = ['Позвонить за 30 минут', '', 'Домофон не работает, звонить на телефон', '', '', 'Оставить у двери', '',
+    'Нужна сдача с 10 000', '', 'Подъезд со двора', '', ''];
   const plan = ['new', 'new', 'picked', 'new', 'shipped', 'delivered', 'new', 'picked', 'shipped', 'new',
     'delivered', 'new', 'cancelled', 'picked', 'new', 'delivered', 'shipped', 'new', 'delivered', 'new'];
   const chain = { new: ['new'], picked: ['new', 'picked'], shipped: ['new', 'picked', 'shipped'],
@@ -194,25 +199,25 @@ function seedAdmin() {
     const client = clients[i % clients.length];
     const wh = client.city === 'Астана' ? 'w3' : (i % 2 ? 'w2' : 'w1');
     const items = [0, 1, 2].slice(0, 1 + (i % 3)).map((k) => ({ product: PRODUCTS[(i * 3 + k * 4) % PRODUCTS.length].id, qty: 1 + ((i + k) % 3) }));
-    const created = new Date(); created.setHours(7 + (i % 12), (i * 13) % 60, 0, 0);
+    const created = new Date(); created.setHours(7 + ((i * 5) % 13), (i * 23 + 7) % 60, 0, 0);
     return {
       id: 7400101 + i * 37, date: day, slot: SLOTS[(i * 2) % SLOTS.length], warehouse: wh, client: client.id,
-      address: streets[i % streets.length], items, state,
+      address: streets[client.city][i % streets[client.city].length], items, state,
       courier: ['shipped', 'delivered'].includes(state) ? COURIERS[i % 2] : '',
-      comment: i % 4 === 0 ? 'Позвонить за 30 минут' : '',
+      comment: notes[i % notes.length],
       created: created.toISOString(),
       history: chain[state].map((s, k) => ({ state: s, time: new Date(created.getTime() + k * 1800e3).toISOString() })),
       notifications: [],
     };
   });
-  return { version: 1, stock, users, orders, docs: [], docSeq: 1 };
+  return { version: 2, stock, users, orders, docs: [], docSeq: 1 };
 }
 
 const adminStore = {
   data: null,
   load(reset) {
     const saved = !reset && JSON.parse(localStorage.getItem('nh_admin') || 'null');
-    this.data = saved?.version === 1 ? saved : seedAdmin();
+    this.data = saved?.version === 2 ? saved : seedAdmin();
     this.save();
   },
   save() { localStorage.setItem('nh_admin', JSON.stringify(this.data)); },

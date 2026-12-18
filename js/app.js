@@ -231,11 +231,11 @@ function renderStats() {
   const sent = store.records.flatMap((r) => r.results || []).filter((x) => x.ok);
   const cost = sent.reduce((a, x) => a + (x.cost || 0), 0);
   const items = [
-    ['Всего', store.records.length, '#7b52d1'],
+    ['Всего', store.records.length, '#1c1f23'],
     ['Доставлено', count('delivered'), '#1f9d63'],
     ['Ошибки', count('failed'), '#e0434f'],
     ['Отклонено', count('rejected'), '#e39b16'],
-    ['Отозвано', count('recalled'), '#a68ae6'],
+    ['Отозвано', count('recalled'), '#0e7c86'],
     ['Расходы, ₸', cost, '#2f7be5'],
   ];
   $('#stats').innerHTML = items.map(([k, v, c]) =>

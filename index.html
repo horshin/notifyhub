@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NotifyHub — админка с уведомлениями</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -50,7 +47,7 @@
   <div class="shell">
     <!-- ================= БОКОВОЕ МЕНЮ (админка) ================= -->
     <aside class="sidebar">
-      <div class="side-brand"><span class="brand-mark"><svg><use href="#i-logo" /></svg></span><span>Notify<b>Hub</b></span><small>Админка</small></div>
+      <div class="side-brand"><span class="brand-mark"><svg><use href="#i-logo" /></svg></span><span>Notify<b>Hub</b></span></div>
 
       <div class="side-section">Склады</div>
       <div class="wh-list" id="wh-list"></div>
@@ -155,7 +152,7 @@
         <!-- ================= ОПРИХОДОВАНИЕ ================= -->
         <section id="tab-receipts" class="tab">
           <form class="card doc-form" id="rc-form" autocomplete="off">
-            <div class="card-head"><h2>Новый приход</h2><span class="tag">DocumentFactory → ReceiptDocument</span></div>
+            <div class="card-head"><h2>Новый приход</h2></div>
             <div class="doc-grid">
               <label>Склад<select id="rc-to"></select></label>
               <label>Товар<select id="rc-product"></select></label>
@@ -177,7 +174,7 @@
         <!-- ================= ПЕРЕМЕЩЕНИЕ ================= -->
         <section id="tab-transfers" class="tab">
           <form class="card doc-form" id="tr-form" autocomplete="off">
-            <div class="card-head"><h2>Новое перемещение</h2><span class="tag">DocumentFactory → TransferDocument</span></div>
+            <div class="card-head"><h2>Новое перемещение</h2></div>
             <div class="doc-grid">
               <label>Откуда<select id="tr-from"></select></label>
               <label>Куда<select id="tr-to"></select></label>
