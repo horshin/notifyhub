@@ -685,3 +685,12 @@ body { font-size: 14px; }
 .side-section { letter-spacing: .04em; font-size: 11px; }
 .env-pill { background: #fff8e6; border-color: #f0dca8; color: #7a5a12; }
 .env-pill i { background: #e0a100; }
+
+/* поиск в боковом меню */
+.side-found { margin: 6px 10px 0; display: flex; flex-direction: column; }
+.sf-title { padding: 6px 10px 3px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #848a95; }
+.sf-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; color: #cfd3d9; font: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
+.sf-item small { font-size: 11.5px; color: #848a95; }
+.sf-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+.sf-empty { padding: 8px 10px; font-size: 13px; color: #848a95; }
+.sidebar [hidden] { display: none !important; }

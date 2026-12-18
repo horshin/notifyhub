@@ -52,37 +52,38 @@
       <div class="side-section">Склады</div>
       <div class="wh-list" id="wh-list"></div>
 
-      <label class="side-search"><input id="side-search" placeholder="Поиск заказа: №, имя, телефон" /><svg><use href="#i-search" /></svg></label>
+      <label class="side-search"><input id="side-search" placeholder="Поиск: раздел, склад, заказ" autocomplete="off" /><svg><use href="#i-search" /></svg></label>
+      <div class="side-found" id="side-found" hidden></div>
 
       <div class="side-section">Навигация</div>
       <nav class="tabs" id="tabs">
-        <button data-tab="orders" data-title="Заказы" data-desc="Заказы на сегодня по складам, интервалам и статусам" class="active">
+        <button data-tab="orders" data-keys="заказ доставка курьер интервал слот" data-title="Заказы" data-desc="Заказы на сегодня по складам, интервалам и статусам" class="active">
           <svg><use href="#i-bag" /></svg><span>Заказы</span><em id="nav-orders-n"></em>
         </button>
         <div class="nav-group open">
           <button type="button" class="nav-group-head"><svg><use href="#i-truck" /></svg><span>Движение товаров</span><svg class="chev"><use href="#i-chev" /></svg></button>
           <div class="nav-sub">
-            <button data-tab="stock" data-title="Остатки на складах" data-desc="Количество товаров на каждом складе"><span>Остатки</span></button>
-            <button data-tab="receipts" data-title="Оприходование" data-desc="Приход товара от поставщика на склад"><span>Оприходование</span></button>
-            <button data-tab="transfers" data-title="Перемещение" data-desc="Перемещение товара между складами"><span>Перемещение</span></button>
+            <button data-tab="stock" data-keys="склад товар количество inventory" data-title="Остатки на складах" data-desc="Количество товаров на каждом складе"><span>Остатки</span></button>
+            <button data-tab="receipts" data-keys="приход поставщик поступление склад" data-title="Оприходование" data-desc="Приход товара от поставщика на склад"><span>Оприходование</span></button>
+            <button data-tab="transfers" data-keys="перенос между складами склад" data-title="Перемещение" data-desc="Перемещение товара между складами"><span>Перемещение</span></button>
           </div>
         </div>
-        <button data-tab="users" data-title="Пользователи" data-desc="Клиенты и сотрудники, каналы уведомлений">
+        <button data-tab="users" data-keys="клиент сотрудник курьер кладовщик каналы" data-title="Пользователи" data-desc="Клиенты и сотрудники, каналы уведомлений">
           <svg><use href="#i-users" /></svg><span>Пользователи</span>
         </button>
         <div class="nav-group">
           <button type="button" class="nav-group-head"><svg><use href="#i-email" /></svg><span>Уведомления</span><svg class="chev"><use href="#i-chev" /></svg></button>
           <div class="nav-sub">
-            <button data-tab="dashboard" data-title="Панель уведомлений" data-desc="Статистика и последние уведомления"><span>Панель</span></button>
-            <button data-tab="send" data-title="Новая рассылка" data-desc="Соберите уведомление и доставьте его по нескольким каналам"><span>Новая рассылка</span></button>
-            <button data-tab="log" data-title="История уведомлений" data-desc="Все уведомления и история их состояний"><span>История</span><em id="nav-log-n"></em></button>
-            <button data-tab="templates" data-title="Шаблоны сообщений" data-desc="Готовые сообщения — прототипы для клонирования"><span>Шаблоны</span></button>
+            <button data-tab="dashboard" data-keys="статистика расходы" data-title="Панель уведомлений" data-desc="Статистика и последние уведомления"><span>Панель</span></button>
+            <button data-tab="send" data-keys="отправить сообщение email sms push telegram" data-title="Новая рассылка" data-desc="Соберите уведомление и доставьте его по нескольким каналам"><span>Новая рассылка</span></button>
+            <button data-tab="log" data-keys="журнал состояния отправленные" data-title="История уведомлений" data-desc="Все уведомления и история их состояний"><span>История</span><em id="nav-log-n"></em></button>
+            <button data-tab="templates" data-keys="шаблон текст" data-title="Шаблоны сообщений" data-desc="Готовые сообщения — прототипы для клонирования"><span>Шаблоны</span></button>
           </div>
         </div>
-        <button data-tab="patterns" data-title="Паттерны" data-desc="15 паттернов GoF, на которых построена система">
+        <button data-tab="patterns" data-keys="gof singleton factory observer state command" data-title="Паттерны" data-desc="15 паттернов GoF, на которых построена система">
           <svg><use href="#i-cube" /></svg><span>Паттерны</span>
         </button>
-        <button data-tab="settings" data-title="Настройки" data-desc="Глобальная конфигурация (Singleton AppConfig)">
+        <button data-tab="settings" data-keys="конфигурация лимит отправитель тихий режим" data-title="Настройки" data-desc="Глобальная конфигурация (Singleton AppConfig)">
           <svg><use href="#i-cog" /></svg><span>Настройки</span>
         </button>
       </nav>

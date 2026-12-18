@@ -27,6 +27,7 @@ function renderWarehouses() {
     cities.map((c) => `<div class="wh-city">${c}</div>` + WAREHOUSES.filter((w) => w.city === c).map((w) =>
       `<button class="wh ${view.wh === w.id ? 'on' : ''}" data-wh="${w.id}"><i></i><span>${esc(w.name)}</span><em>${count(w.id) || ''}</em></button>`).join('')).join('');
   $('#nav-orders-n').textContent = count('') || '';
+  if ($('#side-search').value) applySideFilter();
 }
 $('#wh-list').addEventListener('click', (e) => {
   const b = e.target.closest('[data-wh]');
@@ -35,10 +36,79 @@ $('#wh-list').addEventListener('click', (e) => {
   openTab($('[data-tab="orders"]'));
   renderAdmin();
 });
+/* ---------------- Поиск в боковом меню ----------------
+ * Фильтрует разделы меню и склады по мере ввода, ниже показывает найденные заказы.
+ * Enter открывает единственный найденный раздел или ищет по заказам, Esc очищает. */
+const norm = (t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+const hits = (text, q) => q.split(' ').every((w) => norm(text).includes(w));
+
+function findOrders(q) {
+  const digits = q.replace(/\D/g, '');
+  return adminStore.data.orders.filter((o) => {
+    const c = adminStore.user(o.client);
+    return hits(`${o.id} ${c.name} ${o.address}`, q) || (digits.length >= 3 && (String(o.id).includes(digits) || c.phone.replace(/\D/g, '').includes(digits)));
+  }).slice(0, 6);
+}
+
+function applySideFilter() {
+  const q = norm($('#side-search').value);
+  const nav = $('#tabs');
+  // склады
+  let whShown = 0;
+  document.querySelectorAll('#wh-list .wh').forEach((b) => {
+    const w = whById(b.dataset.wh);
+    const ok = !q || (w ? hits(`${w.name} ${w.city} склад`, q) : false);
+    b.hidden = !ok; whShown += ok && w ? 1 : 0;
+  });
+  document.querySelectorAll('#wh-list .wh-city').forEach((c) => {
+    let n = c.nextElementSibling, any = false;
+    while (n && !n.classList.contains('wh-city')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
+    c.hidden = !!q && !any;
+  });
+  // разделы меню
+  let navShown = 0;
+  nav.querySelectorAll(':scope > button[data-tab]').forEach((b) => {
+    const ok = !q || hits(`${b.textContent} ${b.dataset.title} ${b.dataset.keys || ''}`, q);
+    b.hidden = !ok; navShown += ok ? 1 : 0;
+  });
+  nav.querySelectorAll('.nav-group').forEach((g) => {
+    const headHit = q && hits(g.querySelector('.nav-group-head').textContent, q);
+    let any = false;
+    g.querySelectorAll('.nav-sub [data-tab]').forEach((b) => {
+      const ok = !q || headHit || hits(`${b.textContent} ${b.dataset.title} ${b.dataset.keys || ''}`, q);
+      b.hidden = !ok; if (ok) { any = true; if (q) navShown++; }
+    });
+    g.hidden = !!q && !any;
+    if (q) { if (!('was' in g.dataset)) g.dataset.was = g.classList.contains('open') ? '1' : ''; g.classList.toggle('open', any); }
+    else if ('was' in g.dataset) { g.classList.toggle('open', g.dataset.was === '1' || !!g.querySelector('.active')); delete g.dataset.was; }
+  });
+  // заказы
+  const box = $('#side-found');
+  const orders = q.length >= 2 ? findOrders(q) : [];
+  box.hidden = !q;
+  box.innerHTML = !q ? '' : orders.length
+    ? `<div class="sf-title">Заказы</div>` + orders.map((o) => `<button class="sf-item" data-order="${o.id}"><span>№${o.id} · ${esc(adminStore.user(o.client).name)}</span><small>${ORDER_LABELS[o.state]} · ${esc(whById(o.warehouse).short)}</small></button>`).join('')
+    : (navShown || whShown ? '' : '<div class="sf-empty">Ничего не найдено</div>');
+}
+
+$('#side-search').addEventListener('input', applySideFilter);
 $('#side-search').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.target.value = ''; applySideFilter(); return; }
   if (e.key !== 'Enter') return;
+  const visible = [...document.querySelectorAll('#tabs [data-tab]')].filter((b) => !b.hidden && !b.closest('.nav-group[hidden]'));
+  const order = document.querySelectorAll('#side-found [data-order]');
+  if (order.length === 1) { order[0].click(); return; }
+  if (visible.length === 1 && !order.length) { openTab(visible[0]); return; }
   view.q = e.target.value.trim(); $('#o-search').value = view.q;
   openTab($('[data-tab="orders"]')); renderOrders();
+});
+$('#side-found').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-order]');
+  if (!b) return;
+  const o = adminStore.order(+b.dataset.order);
+  view.selected = o.id; view.q = ''; $('#o-search').value = ''; view.wh = '';
+  view.status = Object.keys(STATUS_GROUPS).find((k) => STATUS_GROUPS[k].some(([s]) => s === o.state));
+  openTab($('[data-tab="orders"]')); renderAdmin();
 });
 
 /* ---------------- Заказы ---------------- */
