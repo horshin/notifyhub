@@ -214,8 +214,8 @@ const palette = {
   active: 0,
 
   commands() {
-    const nav = [...document.querySelectorAll('#tabs button')].map((b, i) => ({
-      group: 'Навигация', label: `Перейти: ${b.dataset.title}`, icon: b.querySelector('svg').outerHTML, kbd: String(i + 1),
+    const nav = [...document.querySelectorAll('#tabs [data-tab]')].map((b, i) => ({
+      group: 'Навигация', label: `Перейти: ${b.querySelector("span").textContent}`, icon: (b.querySelector('svg') || { outerHTML: icon('email') }).outerHTML, kbd: String(i + 1),
       run: () => openTab(b),
     }));
     const actions = [
@@ -343,3 +343,95 @@ document.querySelectorAll('[data-tip]').forEach((b) => b.setAttribute('aria-labe
   if (o === 'palette') palette.open();
   else if (o && MENUS[o]) menu.open($(`[data-menu="${o}"]`), MENUS[o]);
 })();
+
+/* =========================================================================
+ *  ОБОЛОЧКА КАБИНЕТА: меню, главная страница, шаги создания рассылки
+ * ========================================================================= */
+const sendTab = () => $('[data-tab="send"]');
+
+// раскрывающаяся группа «Рассылки»
+document.querySelectorAll('.nav-group-head').forEach((h) =>
+  h.addEventListener('click', () => h.parentElement.classList.toggle('open')));
+
+// переходы по ссылкам data-goto
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-goto]');
+  if (g) openTab($(`[data-tab="${g.dataset.goto}"]`));
+});
+
+// большая кнопка «Создать рассылку»
+$('#create-btn').addEventListener('click', () => { openTab(sendTab()); $('#f-title').focus(); });
+
+// быстрое создание: только Email или только SMS
+document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#f-channels input').forEach((c) => { c.checked = c.value === b.dataset.quick; });
+  syncComposer(); openTab(sendTab()); $('#f-title').focus();
+}));
+
+// при открытии вкладки — обновить главную и отметить просмотр истории
+const baseOpenTab = openTab;
+openTab = function (btn) {
+  baseOpenTab(btn);
+  if (btn.dataset.tab === 'log') { localStorage.setItem('nh_seen_log', '1'); $('#bell-dot').hidden = true; }
+  if (btn.closest('.nav-sub')) btn.closest('.nav-group').classList.add('open');
+  renderDashboard();
+};
+
+// главная: чек-лист «Давайте начнём», последние рассылки, расходы
+function renderDashboard() {
+  const recs = store.records;
+  const steps = [
+    ['Настроить отправителя', 'Укажите имя отправителя и лимиты — их хранит единый объект AppConfig', !!localStorage.getItem('nh_config'), 'settings', 'Открыть настройки'],
+    ['Отправить первую рассылку', 'Выберите шаблон, получателя и каналы — и нажмите «Отправить»', recs.length > 0, 'send', 'Создать рассылку'],
+    ['Отправить сразу в несколько каналов', 'Email + SMS + Push: стратегия решит, в каком порядке доставлять', recs.some((r) => r.channels.length > 1), 'send', 'Выбрать каналы'],
+    ['Проверить результаты', 'Посмотрите в истории, через какие состояния прошло каждое уведомление', !!localStorage.getItem('nh_seen_log'), 'log', 'Открыть историю'],
+  ];
+  const done = steps.filter((s) => s[2]).length;
+  const pct = Math.round((done / steps.length) * 100);
+  const next = steps.findIndex((s) => !s[2]);
+  $('#onboarding').innerHTML = `
+    <div class="ob-head">
+      <div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
+      <h2>${pct === 100 ? 'Всё готово — платформа настроена' : 'Давайте начнём'}</h2>
+    </div>
+    <ol class="ob-steps">${steps.map(([t, d, ok, tab, cta], i) => `
+      <li class="${ok ? 'done' : ''} ${i === next ? 'next' : ''}">
+        <span class="ob-check">${ok ? icon('check') : ''}</span>
+        <div class="ob-text"><b>${i + 1}. ${t}</b><small>${d}</small></div>
+        ${!ok && i === next ? `<button class="link muted" type="button" data-skip>Сделаю позже</button>
+          <button class="btn btn-primary btn-sm" type="button" data-goto="${tab}">${cta}${icon('arrow')}</button>` : ''}
+      </li>`).join('')}</ol>`;
+
+  $('#recent').innerHTML = recs.slice(0, 5).map((r) => `
+    <li><div class="ch-icons">${r.channels.slice(0, 2).map(chIcon).join('')}</div>
+      <div class="rc-body"><b>${esc(r.title)}</b><small>${esc(r.recipient)} · ${new Date(r.time).toLocaleTimeString('ru-RU')}</small></div>
+      ${stateBadge(r.state, r.stateLabel)}</li>`).join('') ||
+    '<li class="rc-empty">Здесь появятся ваши рассылки, как только вы отправите первую</li>';
+
+  const cost = recs.flatMap((r) => r.results || []).filter((x) => x.ok).reduce((a, x) => a + (x.cost || 0), 0);
+  $('#top-cost').textContent = '₸' + cost;
+  $('#nav-log-n').textContent = recs.length || '';
+}
+$('#onboarding').addEventListener('click', (e) => {
+  if (e.target.closest('[data-skip]')) e.target.closest('li').classList.add('skipped');
+});
+
+// шаги мастера на вкладке «Новая рассылка»
+function updateWizard(sent) {
+  const f = readForm();
+  const state = [!!f.recipient.trim(), !!(f.title.trim() && f.body.trim()), f.channels.length > 0, !!sent];
+  let current = state.indexOf(false);
+  document.querySelectorAll('#wizard li').forEach((li, i) => {
+    li.classList.toggle('done', state[i]);
+    li.classList.toggle('current', i === current);
+  });
+}
+['input', 'change'].forEach((ev) => $('#compose').addEventListener(ev, () => updateWizard(false)));
+document.addEventListener('click', (e) => { if (e.target.closest('#menu')) setTimeout(() => updateWizard(false)); });
+
+['notification:rejected', 'notification:processed', 'notification:cancelled'].forEach((ev) =>
+  bus.subscribe(ev, () => { renderDashboard(); if (ev === 'notification:processed') { updateWizard(true); $('#bell-dot').hidden = false; } }));
+
+renderDashboard();
+updateWizard(false);
+$('#bell-dot').hidden = !store.records.length || !!localStorage.getItem('nh_seen_log');

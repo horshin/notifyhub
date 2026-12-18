@@ -74,7 +74,7 @@ bus.subscribe('history:changed', ({ size }) => { $('#undo-count').textContent = 
 /* ---------------- Вкладки ---------------- */
 function openTab(btn) {
   const tab = btn.dataset.tab;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + tab));
   $('#page-title').textContent = btn.dataset.title;
   $('#crumb').textContent = btn.dataset.title;
@@ -84,10 +84,10 @@ $('#tabs').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-tab]');
   if (btn) openTab(btn);
 });
-// горячие клавиши 1–5
+// горячие клавиши 1–6
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const btn = document.querySelectorAll('#tabs button')[+e.key - 1];
+  const btn = document.querySelectorAll('#tabs [data-tab]')[+e.key - 1];
   if (btn) openTab(btn);
 });
 
@@ -231,12 +231,12 @@ function renderStats() {
   const sent = store.records.flatMap((r) => r.results || []).filter((x) => x.ok);
   const cost = sent.reduce((a, x) => a + (x.cost || 0), 0);
   const items = [
-    ['Всего', store.records.length, '#a78bfa'],
-    ['Доставлено', count('delivered'), '#3ddc97'],
-    ['Ошибки', count('failed'), '#ff5c6c'],
-    ['Отклонено', count('rejected'), '#ffb547'],
-    ['Отозвано', count('recalled'), '#c4b5fd'],
-    ['Расходы, ₸', cost, '#5aa8ff'],
+    ['Всего', store.records.length, '#7b52d1'],
+    ['Доставлено', count('delivered'), '#1f9d63'],
+    ['Ошибки', count('failed'), '#e0434f'],
+    ['Отклонено', count('rejected'), '#e39b16'],
+    ['Отозвано', count('recalled'), '#a68ae6'],
+    ['Расходы, ₸', cost, '#2f7be5'],
   ];
   $('#stats').innerHTML = items.map(([k, v, c]) =>
     `<div class="stat" style="--sc:${c}"><span><i></i>${k}</span><b>${v}</b></div>`).join('');

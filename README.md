@@ -5,7 +5,9 @@
 NotifyHub — веб-платформа для рассылки уведомлений через **Email, SMS, Push и Telegram**.
 В ней используются **15 паттернов GoF** из трёх групп: порождающие, структурные и поведенческие.
 
-![Главный экран](docs/screenshots/01-send.png)
+![Панель управления](docs/screenshots/00-dashboard.png)
+
+![Новая рассылка](docs/screenshots/01-send.png)
 
 ## Возможности
 
