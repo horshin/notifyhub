@@ -111,6 +111,7 @@ function writeForm(d) {
   if (d.priority) $('#f-priority').value = d.priority;
   if (d.strategy) $('#f-strategy').value = d.strategy;
   updateCount();
+  if (typeof syncComposer === 'function') syncComposer(); // обновить чипы интерфейса (ui.js)
 }
 
 function updateCount() { $('#f-count').textContent = `${$('#f-body').value.length}/1000`; }
@@ -206,7 +207,9 @@ function renderResult(n) {
 
 function renderLog() {
   const f = $('#log-filter').value;
-  const rows = store.records.filter((r) => !f || r.state === f);
+  const q = ($('#log-search')?.value || '').trim().toLowerCase();
+  const rows = store.records.filter((r) => (!f || r.state === f) &&
+    (!q || (r.recipient + ' ' + r.title + ' ' + r.id).toLowerCase().includes(q)));
   $('#log-empty').style.display = rows.length ? 'none' : 'block';
   $('#log-body').innerHTML = rows.map((r) => `
     <tr>
@@ -221,6 +224,7 @@ function renderLog() {
     </tr>`).join('');
 }
 $('#log-filter').addEventListener('change', renderLog);
+$('#log-search').addEventListener('input', renderLog);
 
 function renderStats() {
   const count = (s) => store.records.filter((r) => r.state === s).length;
@@ -285,7 +289,8 @@ $('#s-save').addEventListener('click', () => {
   config.set('rateLimitPerMinute', Math.max(1, +$('#s-limit').value || 5));
   config.set('failureRate', Math.min(100, Math.max(0, +$('#s-fail').value)) / 100);
   config.set('quietHours', $('#s-quiet').checked);
-  $('#s-msg').textContent = 'Сохранено. Все модули видят новые значения, потому что AppConfig — Singleton.';
+  loadSettings();
+  toast('Настройки сохранены — AppConfig един для всех модулей', 'ok');
 });
 $('#s-clear').addEventListener('click', () => { store.clear(); renderLog(); renderStats(); toast('Журнал очищен', 'warn'); });
 
