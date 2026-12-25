@@ -1,8 +1,8 @@
-/* =========================================================================
- *  МОДУЛЬ «АДМИНКА» — ПРЕДСТАВЛЕНИЕ
- *  Отрисовка страниц и обработка действий. С моделью общается через
- *  orderService (Command, Factory Method) и подписки на события (Observer).
- * ========================================================================= */
+/*
+ *  модуль «админка» - представление
+ *  отрисовка страниц и обработка действий, с моделью общается через
+ *  orderService (command, factory method) и подписки на события (observer)
+ */
 
 const view = { wh: '', slot: '', status: 'active', q: '', courier: '', date: todayStr(), selected: null, collapsed: {}, userRole: 'client' };
 const STATUS_GROUPS = {
@@ -19,7 +19,7 @@ const fmtDate = (iso) => new Date(iso).toLocaleDateString('ru-RU');
 const orderPill = (s) => `<span class="pill o-${s}">${ORDER_LABELS[s]}</span>`;
 const options = (list, sel) => list.map(([v, t]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 
-/* ---------------- Боковое меню: склады ---------------- */
+/* боковое меню: склады */
 function renderWarehouses() {
   const cities = [...new Set(WAREHOUSES.map((w) => w.city))];
   const count = (id) => adminStore.data.orders.filter((o) => (!id || o.warehouse === id) && o.state === 'new').length;
@@ -36,9 +36,9 @@ $('#wh-list').addEventListener('click', (e) => {
   openTab($('[data-tab="orders"]'));
   renderAdmin();
 });
-/* ---------------- Поиск в боковом меню ----------------
- * Фильтрует разделы меню и склады по мере ввода, ниже показывает найденные заказы.
- * Enter открывает единственный найденный раздел или ищет по заказам, Esc очищает. */
+/* поиск в боковом меню
+ * фильтрует разделы меню и склады по мере ввода, ниже показывает найденные заказы
+ * enter открывает единственный найденный раздел или ищет по заказам, esc очищает */
 const norm = (t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 const hits = (text, q) => q.split(' ').every((w) => norm(text).includes(w));
 
@@ -111,7 +111,7 @@ $('#side-found').addEventListener('click', (e) => {
   openTab($('[data-tab="orders"]')); renderAdmin();
 });
 
-/* ---------------- Заказы ---------------- */
+/* заказы */
 function filteredOrders(ignoreSlot) {
   const q = view.q.toLowerCase();
   return adminStore.data.orders.filter((o) => {
@@ -253,7 +253,7 @@ $('#o-detail').addEventListener('change', (e) => {
   if (e.target.id === 'od-courier') { orderService.setCourier(view.selected, e.target.value); renderAdmin(); }
 });
 
-/* ---------------- Остатки ---------------- */
+/* остатки */
 function renderStock() {
   const st = adminStore.data.stock;
   $('#stock-cards').innerHTML = WAREHOUSES.map((w) => {
@@ -268,7 +268,7 @@ function renderStock() {
     <td class="num"><b>${WAREHOUSES.reduce((a, w) => a + st[w.id][p.id], 0)}</b></td></tr>`).join('');
 }
 
-/* ---------------- Оприходование и перемещение ---------------- */
+/* оприходование и перемещение */
 const whOptions = (sel) => options(WAREHOUSES.map((w) => [w.id, `${w.city} · ${w.name}`]), sel);
 const prOptions = (sel) => options(PRODUCTS.map((p) => [p.id, p.name]), sel);
 
@@ -305,7 +305,7 @@ $('#tr-form').addEventListener('submit', (e) => {
   postDoc('transfer', { from: $('#tr-from').value, to: $('#tr-to').value, product: $('#tr-product').value, qty: +$('#tr-qty').value }, e.target);
 });
 
-/* ---------------- Пользователи ---------------- */
+/* пользователи */
 function renderUsers() {
   document.querySelectorAll('#u-role button').forEach((b) => b.classList.toggle('on', b.dataset.r === view.userRole));
   const list = adminStore.data.users.filter((u) => (view.userRole === 'client') === (u.role === 'client'));
@@ -329,7 +329,7 @@ $('#users-body').addEventListener('click', (e) => {
   adminStore.save(); renderUsers();
 });
 
-/* ---------------- Общая перерисовка ---------------- */
+/* общая перерисовка */
 function renderAdmin() {
   renderWarehouses(); renderOrders(); renderStock(); renderUsers();
   renderDocs('receipt'); renderDocs('transfer'); updateTransferHint();

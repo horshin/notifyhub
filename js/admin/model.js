@@ -1,19 +1,19 @@
-/* =========================================================================
- *  МОДУЛЬ «АДМИНКА» — МОДЕЛЬ
- *  Заказы, склады, документы движения товаров, пользователи.
+/*
+ *  модуль «админка» - модель
+ *  заказы, склады, документы движения товаров, пользователи
  *
- *  Паттерны модуля:
- *   • State            — статусы заказа (OrderState и наследники)
- *   • Command          — действия с заказом с возможностью отмены (OrderActionCommand)
- *   • Factory Method   — создание складских документов (DocumentFactory)
- *   • Template Method  — общий алгоритм проведения документа (WarehouseDocument.post)
- *   • Observer → Facade — смена статуса заказа порождает уведомление клиенту
- *   • Prototype        — тексты уведомлений берутся клонированием шаблонов
+ *  паттерны модуля:
+ *   - state            - статусы заказа (OrderState и наследники)
+ *   - command          - действия с заказом с возможностью отмены (OrderActionCommand)
+ *   - factory method   - создание складских документов (DocumentFactory)
+ *   - template method  - общий алгоритм проведения документа (WarehouseDocument.post)
+ *   - observer → facade - смена статуса заказа порождает уведомление клиенту
+ *   - prototype        - тексты уведомлений берутся клонированием шаблонов
  *
- *  Все данные вымышленные (демо).
- * ========================================================================= */
+ *  все данные вымышленные (демо)
+ */
 
-/* ---------------- Справочники ---------------- */
+/* справочники */
 const WAREHOUSES = [
   { id: 'w1', city: 'Алматы', name: 'Склад «Север»', short: 'Север' },
   { id: 'w2', city: 'Алматы', name: 'Склад «Юг»', short: 'Юг' },
@@ -40,14 +40,14 @@ const prById = (id) => PRODUCTS.find((p) => p.id === id);
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const money = (n) => n.toLocaleString('ru-RU') + ' ₸';
 
-/* ---------------- 1. STATE: статусы заказа ----------------
- * Каждый статус — отдельный класс. Он сам решает, какие действия разрешены,
- * поэтому в интерфейсе и сервисе нет длинных if/switch по статусам. */
+/* 1. state: статусы заказа
+ * каждый статус - отдельный класс, он сам решает, какие действия разрешены,
+ * поэтому в интерфейсе и сервисе нет длинных if/switch по статусам */
 class OrderState {
   constructor(ctx) { this.ctx = ctx; }
   get name() { return 'base'; }
   get label() { return ''; }
-  get actions() { return []; }                       // разрешённые действия
+  get actions() { return []; }                       // разрешенные действия
   pick()    { throw new Error(`Нельзя собрать заказ в статусе «${this.label}»`); }
   ship()    { throw new Error(`Нельзя передать курьеру заказ в статусе «${this.label}»`); }
   deliver() { throw new Error(`Нельзя отметить доставленным заказ в статусе «${this.label}»`); }
@@ -85,7 +85,7 @@ class CancelledOrderState extends OrderState {
 const ORDER_STATES = { new: NewOrderState, picked: PickedOrderState, shipped: ShippedOrderState, delivered: DeliveredOrderState, cancelled: CancelledOrderState };
 const ORDER_LABELS = Object.fromEntries(Object.entries(ORDER_STATES).map(([k, S]) => [k, new S().label]));
 
-/** Контекст State: оборачивает запись заказа и хранит текущий объект-состояние. */
+/** контекст state: оборачивает запись заказа и хранит текущий объект-состояние */
 class OrderContext {
   constructor(record) {
     this.record = record;
@@ -99,9 +99,9 @@ class OrderContext {
   can(action) { return this.state.actions.includes(action); }
 }
 
-/* ---------------- 2. TEMPLATE METHOD + FACTORY METHOD: документы ----------------
- * Проведение любого документа идёт по одному алгоритму: проверить → применить → вернуть запись.
- * Подклассы переопределяют только шаги validate() и apply(). */
+/* 2. template method + factory method: документы
+ * проведение любого документа идет по одному алгоритму: проверить → применить → вернуть запись
+ * подклассы переопределяют только шаги validate() и apply() */
 class WarehouseDocument {
   constructor(data) { this.data = data; }
   get type() { return 'base'; }
@@ -146,7 +146,7 @@ class TransferDocument extends WarehouseDocument {
   }
 }
 
-/** Factory Method: интерфейс создаёт документ по типу и не знает конкретных классов. */
+/** factory method: интерфейс создает документ по типу и не знает конкретных классов */
 class DocumentFactory {
   static #registry = { receipt: ReceiptDocument, transfer: TransferDocument };
   static create(type, data) {
@@ -156,14 +156,14 @@ class DocumentFactory {
   }
 }
 
-/* ---------------- Хранилище админки (localStorage) ---------------- */
+/* хранилище админки (localStorage) */
 function seedAdmin() {
   const stock = {};
   WAREHOUSES.forEach((w, wi) => {
     stock[w.id] = {};
     PRODUCTS.forEach((p, pi) => { stock[w.id][p.id] = ((pi * 7 + wi * 11) % 23) + 3; });
   });
-  stock.w2.p6 = 2; stock.w3.p9 = 1;                  // мало на складе — для подсветки
+  stock.w2.p6 = 2; stock.w3.p9 = 1;                  // мало на складе - для подсветки
 
   const users = [
     { id: 'u1', role: 'client', name: 'Айдана Сериккызы', phone: '+7 701 482 19 07', email: 'aidana.s@mail.kz', city: 'Алматы', channels: ['sms', 'push'] },
@@ -226,9 +226,9 @@ const adminStore = {
   total(o) { return o.items.reduce((a, i) => a + prById(i.product).price * i.qty, 0); },
 };
 
-/* ---------------- 3. COMMAND: действия с заказом ----------------
- * Каждое действие — объект с execute()/undo(). Перед выполнением команда
- * запоминает заказ и остатки склада, поэтому любое действие можно отменить. */
+/* 3. command: действия с заказом
+ * каждое действие - объект с execute()/undo(), перед выполнением команда
+ * запоминает заказ и остатки склада, поэтому любое действие можно отменить */
 class OrderActionCommand {
   constructor(service, orderId, action) { Object.assign(this, { service, orderId, action }); }
   execute() {
@@ -239,7 +239,7 @@ class OrderActionCommand {
   undo() { this.service.restore(this.before); }
 }
 
-/* ---------------- Сервис заказов и склада ---------------- */
+/* сервис заказов и склада */
 const ACTION_LABELS = { pick: 'Собрать', ship: 'Передать курьеру', deliver: 'Доставлен', cancel: 'Отменить' };
 
 class OrderService {
@@ -265,7 +265,7 @@ class OrderService {
     if (action === 'pick') {
       const lack = ctx.can('pick') && o.items.find((i) => stock[i.product] < i.qty);
       if (lack) throw new Error(`Не хватает товара «${prById(lack.product).name}» на складе «${whById(o.warehouse).short}»`);
-      ctx.state.pick();                                  // State сам проверит, разрешён ли переход
+      ctx.state.pick();                                  // state сам проверит, разрешен ли переход
       o.items.forEach((i) => { stock[i.product] -= i.qty; });
     } else if (action === 'ship') {
       if (!o.courier) throw new Error('Сначала назначьте курьера');
@@ -295,8 +295,8 @@ class OrderService {
   }
 
   postDocument(type, data) {
-    const doc = DocumentFactory.create(type, data);      // Factory Method
-    const rec = doc.post(adminStore.data.stock);         // Template Method
+    const doc = DocumentFactory.create(type, data);      // factory method
+    const rec = doc.post(adminStore.data.stock);         // template method
     rec.number = `${type === 'receipt' ? 'ПР' : 'ПМ'}-${String(adminStore.data.docSeq++).padStart(4, '0')}`;
     adminStore.data.docs.unshift(rec);
     adminStore.save();
@@ -305,9 +305,9 @@ class OrderService {
   }
 }
 
-/* ---------------- 4. OBSERVER → FACADE: уведомления ----------------
- * Подписчик слушает события админки и отправляет уведомления через NotificationFacade.
- * Тексты — клоны шаблонов-прототипов (Prototype). */
+/* 4. observer → facade: уведомления
+ * подписчик слушает события админки и отправляет уведомления через NotificationFacade
+ * тексты - клоны шаблонов-прототипов (prototype) */
 [
   ['order-picked', new MessageTemplate('Заказ собран', 'Заказ №{id} собран', '{name}, ваш заказ №{id} собран и скоро будет передан курьеру.', ['sms', 'push'])],
   ['order-shipped', new MessageTemplate('Заказ в пути', 'Заказ №{id} в пути', '{name}, курьер {courier} везёт ваш заказ. Интервал доставки: {slot}.', ['sms', 'push'])],

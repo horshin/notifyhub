@@ -1,22 +1,22 @@
-/* =========================================================================
- *  ПОВЕДЕНЧЕСКИЕ ПАТТЕРНЫ (Behavioral)
- *  Template Method, Strategy, Observer, Command, Chain of Responsibility,
- *  State, Memento
- * ========================================================================= */
+/*
+ *  поведенческие паттерны (behavioral)
+ *  template method, strategy, observer, command, chain of responsibility,
+ *  state, memento
+ */
 
-/* ---------- 9. TEMPLATE METHOD ------------------------------------------
- * BaseChannel.send() задаёт фиксированный алгоритм отправки:
+/* 9. template method
+ * BaseChannel.send() задает фиксированный алгоритм отправки:
  *   validateAddress → format → transport → результат
- * Подклассы переопределяют только отдельные шаги.
+ * подклассы переопределяют только отдельные шаги
  */
 class BaseChannel {
   constructor(name, icon, cost) {
     this.name = name;
     this.icon = icon;
-    this.cost = cost; // условная стоимость отправки, тенге (для Strategy)
+    this.cost = cost; // условная стоимость отправки, тенге (для strategy)
   }
 
-  // шаблонный метод — НЕ переопределяется
+  // шаблонный метод - не переопределяется
   send(n) {
     if (!this.validateAddress(n.recipient)) {
       return { ok: false, retryable: false, channel: this.name, details: 'Неверный формат адреса для канала' };
@@ -61,17 +61,17 @@ class TelegramChannel extends BaseChannel {
   transport(to, t, b) { return this.adapter.deliver(to, t, b); }
 }
 
-// Регистрация каналов в фабрике (Factory Method)
+// регистрация каналов в фабрике (factory method)
 ChannelFactory.register('email', () => new EmailChannel());
 ChannelFactory.register('sms', () => new SmsChannel());
 ChannelFactory.register('push', () => new PushChannel());
 ChannelFactory.register('telegram', () => new TelegramChannel());
 
-/* ---------- 10. STRATEGY ------------------------------------------------
- * Алгоритм доставки выбирается во время выполнения:
- *  - AllChannelsStrategy  — отправить во все выбранные каналы;
- *  - FailoverStrategy     — по очереди, до первого успеха;
- *  - CheapestFirstStrategy — как Failover, но начиная с самого дешёвого.
+/* 10. strategy
+ * алгоритм доставки выбирается во время выполнения:
+ *  - AllChannelsStrategy  - отправить во все выбранные каналы
+ *  - FailoverStrategy     - по очереди, до первого успеха
+ *  - CheapestFirstStrategy - как failover, но начиная с самого дешевого
  */
 class AllChannelsStrategy {
   label = 'Во все каналы';
@@ -113,9 +113,9 @@ class DeliveryStrategyFactory {
   static entries() { return Object.entries(DeliveryStrategyFactory.#map); }
 }
 
-/* ---------- 11. OBSERVER ------------------------------------------------
- * EventBus — издатель. Журнал, статистика, всплывающие уведомления —
- * подписчики, которые ничего не знают друг о друге.
+/* 11. observer
+ * EventBus - издатель, а журнал, статистика и всплывающие уведомления -
+ * подписчики, которые ничего не знают друг о друге
  */
 class EventBus {
   constructor() { this.listeners = {}; }
@@ -132,9 +132,9 @@ class EventBus {
   }
 }
 
-/* ---------- 12. COMMAND -------------------------------------------------
- * Каждое действие пользователя — объект-команда с execute()/undo().
- * CommandHistory хранит историю и позволяет отменить последнее действие.
+/* 12. command
+ * каждое действие пользователя - объект-команда с execute()/undo()
+ * CommandHistory хранит историю и позволяет отменить последнее действие
  */
 class SendNotificationCommand {
   constructor(facade, notification) {
@@ -164,9 +164,9 @@ class CommandHistory {
   get size() { return this.stack.length; }
 }
 
-/* ---------- 13. CHAIN OF RESPONSIBILITY ---------------------------------
- * Перед отправкой уведомление проходит цепочку проверок.
- * Каждый обработчик либо возвращает ошибку, либо передаёт дальше.
+/* 13. chain of responsibility
+ * перед отправкой уведомление проходит цепочку проверок
+ * каждый обработчик либо возвращает ошибку, либо передает дальше
  */
 class Handler {
   setNext(h) { this.next = h; return h; }
@@ -223,13 +223,13 @@ function buildValidationChain() {
   return head;
 }
 
-/* ---------- 14. STATE ---------------------------------------------------
- * Жизненный цикл уведомления. Поведение методов queue/deliver/fail/cancel
- * зависит от текущего состояния; недопустимые переходы запрещены.
+/* 14. state
+ * жизненный цикл уведомления, поведение методов queue/deliver/fail/cancel
+ * зависит от текущего состояния; недопустимые переходы запрещены
  *
- *   Черновик → В очереди → Доставлено → Отозвано
+ *   черновик → в очереди → доставлено → отозвано
  *        ↓          ↓
- *    Отклонено   Ошибка
+ *    отклонено   ошибка
  */
 class NotificationState {
   constructor(ctx) { this.ctx = ctx; }
@@ -293,9 +293,9 @@ class NotificationContext {
   cancel()    { this.state.cancel(); }
 }
 
-/* ---------- 15. MEMENTO -------------------------------------------------
- * Снимки черновика формы. Редактор (Originator) создаёт снимок,
- * DraftCaretaker хранит их, не заглядывая внутрь, и может восстановить.
+/* 15. memento
+ * снимки черновика формы, редактор (originator) создает снимок,
+ * DraftCaretaker хранит их, не заглядывая внутрь, и может восстановить
  */
 class DraftMemento {
   #state;

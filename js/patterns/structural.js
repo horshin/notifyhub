@@ -1,28 +1,28 @@
-/* =========================================================================
- *  СТРУКТУРНЫЕ ПАТТЕРНЫ (Structural)
- *  Adapter, Decorator, Proxy, Facade
- * ========================================================================= */
-
-/* ---------- 5. ADAPTER --------------------------------------------------
- * «Сторонние» API провайдеров имеют свои несовместимые интерфейсы.
- * Адаптеры приводят их к единому интерфейсу deliver(to, title, body).
+/*
+ *  структурные паттерны (structural)
+ *  adapter, decorator, proxy, facade
  */
 
-// Сторонний SMS-шлюз (интерфейс менять нельзя)
+/* 5. adapter
+ * «сторонние» api провайдеров имеют свои несовместимые интерфейсы
+ * адаптеры приводят их к единому интерфейсу deliver(to, title, body)
+ */
+
+// сторонний sms-шлюз (интерфейс менять нельзя)
 class LegacySmsGateway {
   transmitSMS(phoneNumber, text) {
     return { status_code: 200, msg_id: 'SMS' + Math.floor(Math.random() * 1e6), chars: text.length };
   }
 }
 
-// Сторонний Push-сервис (интерфейс менять нельзя)
+// сторонний push-сервис (интерфейс менять нельзя)
 class CloudPushService {
   push(payload) {
     return { ok: true, ticket: 'PUSH-' + Math.random().toString(36).slice(2, 8), device: payload.token };
   }
 }
 
-// Сторонний сервис мессенджера
+// сторонний сервис мессенджера
 class TelegramBotApi {
   sendMessage(chatId, markdown) {
     return { ok: true, result: { message_id: Math.floor(Math.random() * 99999), chat: { id: chatId } } };
@@ -53,9 +53,9 @@ class TelegramAdapter {
   }
 }
 
-/* ---------- 6. DECORATOR ------------------------------------------------
- * Динамически добавляем каналу новое поведение, не меняя его класс:
- * подпись, шифрование, повторные попытки. Декораторы можно комбинировать.
+/* 6. decorator
+ * динамически добавляем каналу новое поведение, не меняя его класс:
+ * подпись, шифрование, повторные попытки, декораторы можно комбинировать
  */
 class ChannelDecorator {
   constructor(channel) { this.wrapped = channel; }
@@ -98,9 +98,9 @@ class RetryDecorator extends ChannelDecorator {
   }
 }
 
-/* ---------- 7. PROXY ----------------------------------------------------
+/* 7. proxy
  * RateLimitProxy контролирует доступ к реальному каналу:
- * не более N отправок в минуту на канал (защита от спама и перерасхода).
+ * не более n отправок в минуту на канал (защита от спама и перерасхода)
  */
 class RateLimitProxy {
   constructor(channel) {
@@ -122,10 +122,10 @@ class RateLimitProxy {
   }
 }
 
-/* ---------- 8. FACADE ---------------------------------------------------
- * NotificationFacade — единая простая точка входа для UI.
- * Внутри: валидация (Chain), выбор стратегии (Strategy), каналы
- * (Factory + Decorator + Proxy), смена состояний (State), события (Observer).
+/* 8. facade
+ * NotificationFacade - единая простая точка входа для ui
+ * внутри: валидация (chain), выбор стратегии (strategy), каналы
+ * (factory + decorator + proxy), смена состояний (state), события (observer)
  */
 class NotificationFacade {
   constructor(bus) {
@@ -133,7 +133,7 @@ class NotificationFacade {
     this.validator = buildValidationChain();
     this.channels = {};
     for (const type of ChannelFactory.types()) {
-      // Factory Method создаёт канал, затем оборачиваем Decorator'ами и Proxy
+      // factory method создает канал, затем оборачиваем decorator'ами и proxy
       let ch = ChannelFactory.create(type);
       ch = new RetryDecorator(ch, 3);
       ch = new SignatureDecorator(ch);

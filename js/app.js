@@ -1,17 +1,17 @@
-/* =========================================================================
- *  КОНТРОЛЛЕР И ПРЕДСТАВЛЕНИЕ (слой UI)
- *  Слой UI общается с доменной логикой только через Facade, Command,
- *  Builder и подписки Observer, поэтому слои разделены (Layered / MVC).
- * ========================================================================= */
+/*
+ *  контроллер и представление (слой ui)
+ *  слой ui общается с доменной логикой только через facade, command,
+ *  builder и подписки observer, поэтому слои разделены (layered / mvc)
+ */
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const config = AppConfig.getInstance();       // Singleton
-const bus = new EventBus();                   // Observer
-const facade = new NotificationFacade(bus);   // Facade
-const cmdHistory = new CommandHistory(bus);      // Command
-const templates = new TemplateRegistry();     // Prototype
+const config = AppConfig.getInstance();       // singleton
+const bus = new EventBus();                   // observer
+const facade = new NotificationFacade(bus);   // facade
+const cmdHistory = new CommandHistory(bus);      // command
+const templates = new TemplateRegistry();     // prototype
 DEFAULT_TEMPLATES.forEach(([id, t]) => templates.add(id, t));
 
 const icon = (name) => `<svg><use href="#i-${name}" /></svg>`;
@@ -19,7 +19,7 @@ const CHANNEL_NAMES = { email: 'Email', sms: 'SMS', push: 'Push', telegram: 'Tel
 const chIcon = (c) => `<i title="${CHANNEL_NAMES[c] || c}">${icon(c)}</i>`;
 const LABEL_TO_STATE = { 'Черновик': 'draft', 'В очереди': 'queued', 'Доставлено': 'delivered', 'Ошибка': 'failed', 'Отклонено': 'rejected', 'Отозвано': 'recalled' };
 
-/* ---------------- Модель журнала (хранится в localStorage) ---------------- */
+/* модель журнала (хранится в localStorage) */
 const store = {
   records: JSON.parse(localStorage.getItem('nh_log') || '[]'),
   upsert(n) {
@@ -44,7 +44,7 @@ const store = {
   clear() { this.records = []; localStorage.removeItem('nh_log'); },
 };
 
-/* ---------------- Подписчики (Observer) ---------------- */
+/* подписчики (observer) */
 // 1) журнал
 ['notification:rejected', 'notification:processed', 'notification:cancelled']
   .forEach((e) => bus.subscribe(e, ({ notification }) => { store.upsert(notification); renderLog(); renderStats(); }));
@@ -68,10 +68,10 @@ bus.subscribe('notification:processed', ({ notification: n }) => {
 bus.subscribe('notification:rejected', ({ error }) => toast(error, 'err'));
 bus.subscribe('notification:cancelled', ({ notification: n }) => toast(`Отозвано: «${n.title}»`, 'warn'));
 
-// 4) счётчик истории команд
+// 4) счетчик истории команд
 bus.subscribe('history:changed', ({ size }) => { $('#undo-count').textContent = size; });
 
-/* ---------------- Вкладки ---------------- */
+/* вкладки */
 function openTab(btn) {
   const tab = btn.dataset.tab;
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
@@ -84,14 +84,14 @@ $('#tabs').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-tab]');
   if (btn) openTab(btn);
 });
-// горячие клавиши 1–6
+// горячие клавиши 1-6
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
   const btn = document.querySelectorAll('#tabs [data-tab]')[+e.key - 1];
   if (btn) openTab(btn);
 });
 
-/* ---------------- Форма отправки ---------------- */
+/* форма отправки */
 function readForm() {
   return {
     recipient: $('#f-recipient').value,
@@ -130,14 +130,14 @@ $('#f-template').addEventListener('change', (e) => applyTemplate(e.target.value)
 
 function applyTemplate(id) {
   if (!id) return;
-  const copy = templates.get(id).fill(TEMPLATE_VARS); // Prototype: clone + fill
+  const copy = templates.get(id).fill(TEMPLATE_VARS); // prototype: clone + fill
   writeForm({ ...readForm(), title: copy.title, body: copy.body, channels: copy.channels, priority: copy.priority });
 }
 
 $('#compose').addEventListener('submit', (e) => {
   e.preventDefault();
   const d = readForm();
-  // Builder
+  // builder
   const notification = new NotificationBuilder()
     .to(d.recipient)
     .title(d.title)
@@ -146,7 +146,7 @@ $('#compose').addEventListener('submit', (e) => {
     .priority(d.priority)
     .strategy(d.strategy)
     .build();
-  // Command
+  // command
   cmdHistory.run(new SendNotificationCommand(facade, notification));
   renderResult(notification);
 });
@@ -157,11 +157,11 @@ $('#btn-undo').addEventListener('click', () => {
     if (!cmd) return toast('Нечего отменять', 'warn');
     renderResult(cmd.notification);
   } catch (err) {
-    toast(err.message, 'err'); // State запретил переход
+    toast(err.message, 'err'); // state запретил переход
   }
 });
 
-/* ---------------- Memento ---------------- */
+/* memento */
 const editor = new DraftEditor(readForm, writeForm);
 const caretaker = new DraftCaretaker(5);
 $('#btn-save-draft').addEventListener('click', () => {
@@ -177,7 +177,7 @@ $('#btn-restore-draft').addEventListener('click', () => {
   toast(`Восстановлен черновик от ${m.savedAt.toLocaleTimeString('ru-RU')}`, 'ok');
 });
 
-/* ---------------- Отрисовка ---------------- */
+/* отрисовка */
 function stateBadge(name, label) { return `<span class="pill s-${name}">${esc(label)}</span>`; }
 
 function stepper(history) {
@@ -277,7 +277,7 @@ function renderPatterns() {
     </div>`).join('');
 }
 
-/* ---------------- Настройки ---------------- */
+/* настройки */
 function loadSettings() {
   $('#s-sender').value = config.get('senderName');
   $('#s-limit').value = config.get('rateLimitPerMinute');
@@ -294,7 +294,7 @@ $('#s-save').addEventListener('click', () => {
 });
 $('#s-clear').addEventListener('click', () => { store.clear(); renderLog(); renderStats(); toast('Журнал очищен', 'warn'); });
 
-/* ---------------- Тосты ---------------- */
+/* тосты */
 function toast(text, type = 'ok') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -303,7 +303,7 @@ function toast(text, type = 'ok') {
   setTimeout(() => el.remove(), 3500);
 }
 
-/* ---------------- Демо-режим: index.html?demo&tab=log ---------------- */
+/* демо-режим: index.html?demo&tab=log */
 function runDemo() {
   const rate = config.get('failureRate');
   const send = (tpl, to, ch, strategy, fail = 0, title) => {
@@ -329,7 +329,7 @@ function runDemo() {
   $('#toasts').innerHTML = '';
 }
 
-/* ---------------- Старт ---------------- */
+/* старт */
 $('#f-recipient').value = 'student@iitu.edu.kz';
 const params = new URLSearchParams(location.search);
 if (params.has('demo')) { document.body.classList.add('no-anim'); store.clear(); runDemo(); }

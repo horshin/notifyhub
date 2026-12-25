@@ -1,11 +1,11 @@
-/* =========================================================================
- *  ПОРОЖДАЮЩИЕ ПАТТЕРНЫ (Creational)
- *  Singleton, Factory Method, Builder, Prototype
- * ========================================================================= */
+/*
+ *  порождающие паттерны (creational)
+ *  singleton, factory method, builder, prototype
+ */
 
-/* ---------- 1. SINGLETON -------------------------------------------------
- * AppConfig — единственный экземпляр настроек приложения.
- * Все модули получают одну и ту же копию через AppConfig.getInstance().
+/* 1. singleton
+ * AppConfig - единственный экземпляр настроек приложения
+ * все модули получают одну и ту же копию через AppConfig.getInstance()
  */
 class AppConfig {
   static #instance = null;
@@ -18,8 +18,8 @@ class AppConfig {
     this.settings = Object.assign(
       {
         senderName: 'NotifyHub',
-        rateLimitPerMinute: 5,      // для Proxy
-        quietHours: false,          // для Chain of Responsibility
+        rateLimitPerMinute: 5,      // для proxy
+        quietHours: false,          // для chain of responsibility
         failureRate: 0.15,          // вероятность «сбоя» провайдера (демо)
       },
       saved
@@ -39,11 +39,11 @@ class AppConfig {
   }
 }
 
-/* ---------- 2. FACTORY METHOD -------------------------------------------
+/* 2. factory method
  * ChannelFactory.create(type) скрывает, какой конкретный класс канала
- * создаётся. Чтобы добавить новый канал — регистрируем его в фабрике,
- * остальной код не меняется (принцип открытости/закрытости).
- * Сами классы каналов описаны в behavioral.js (Template Method).
+ * создается, чтобы добавить новый канал - регистрируем его в фабрике,
+ * остальной код не меняется (принцип открытости/закрытости)
+ * сами классы каналов описаны в behavioral.js (template method)
  */
 class ChannelFactory {
   static #registry = {};
@@ -61,10 +61,10 @@ class ChannelFactory {
   static types() { return Object.keys(ChannelFactory.#registry); }
 }
 
-/* ---------- 3. BUILDER --------------------------------------------------
- * NotificationItem имеет много необязательных полей. Builder позволяет
+/* 3. builder
+ * NotificationItem имеет много необязательных полей, builder позволяет
  * собирать объект пошагово и читабельно:
- *   new NotificationBuilder().to('a@b.kz').title('Hi').via('email').build()
+ *   new NotificationBuilder().to('a@b.kz').title('hi').via('email').build()
  */
 class NotificationItem {
   constructor(b) {
@@ -77,7 +77,7 @@ class NotificationItem {
     this.strategy = b.strategy;
     this.createdAt = b.createdAt;
     this.results = [];
-    this.lifecycle = new NotificationContext(this); // State
+    this.lifecycle = new NotificationContext(this); // state
   }
 }
 
@@ -103,9 +103,9 @@ class NotificationBuilder {
   build()         { return new NotificationItem(this._d); }
 }
 
-/* ---------- 4. PROTOTYPE ------------------------------------------------
- * Шаблоны сообщений хранятся как прототипы. Пользователь не создаёт
- * сообщение с нуля, а клонирует готовый шаблон и подставляет данные.
+/* 4. prototype
+ * шаблоны сообщений хранятся как прототипы, пользователь не создает
+ * сообщение с нуля, а клонирует готовый шаблон и подставляет данные
  */
 class MessageTemplate {
   constructor(name, title, body, channels, priority = 'normal') {
@@ -117,7 +117,7 @@ class MessageTemplate {
   }
 
   clone() {
-    // глубокая копия — изменение клона не затрагивает оригинал
+    // глубокая копия - изменение клона не затрагивает оригинал
     return new MessageTemplate(this.name, this.title, this.body, [...this.channels], this.priority);
   }
 
@@ -134,6 +134,6 @@ class TemplateRegistry {
     this.prototypes = new Map();
   }
   add(id, tpl) { this.prototypes.set(id, tpl); }
-  get(id)      { return this.prototypes.get(id)?.clone(); } // всегда отдаём клон
+  get(id)      { return this.prototypes.get(id)?.clone(); } // всегда отдаем клон
   list()       { return [...this.prototypes.entries()]; }
 }

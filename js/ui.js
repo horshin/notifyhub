@@ -1,8 +1,8 @@
-/* =========================================================================
- *  UI-КОМПОНЕНТЫ: выпадающие меню, палитра команд (Ctrl+K), фильтры журнала
- *  Работают поверх нативных полей формы, поэтому логика паттернов
- *  в app.js не меняется.
- * ========================================================================= */
+/*
+ *  ui-компоненты: выпадающие меню, палитра команд (ctrl+k), фильтры журнала
+ *  работают поверх нативных полей формы, поэтому логика паттернов
+ *  в app.js не меняется
+ */
 
 const CHANNEL_META = {
   email:    { label: 'Email',    cost: '1 ₸' },
@@ -30,7 +30,7 @@ function prioIcon(p) {
     `<rect x="${1.5 + i * 5}" y="${10 - i * 3.5}" width="3" height="${4 + i * 3.5}" rx="1" fill="${i < on ? 'currentColor' : 'rgba(255,255,255,.18)'}"/>`).join('')}</svg>`;
 }
 
-/* ---------------- Чипы составителя ---------------- */
+/* чипы составителя */
 function checkedChannels() {
   return [...document.querySelectorAll('#f-channels input:checked')].map((c) => c.value);
 }
@@ -71,7 +71,7 @@ function detectRecipient() {
 $('#f-recipient').addEventListener('input', detectRecipient);
 ['#f-template', '#f-priority', '#f-strategy'].forEach((s) => $(s).addEventListener('change', syncComposer));
 
-/* ---------------- Выпадающее меню (popover) ---------------- */
+/* выпадающее меню (popover) */
 const menu = {
   el: $('#menu'),
   anchor: null,
@@ -193,11 +193,11 @@ document.addEventListener('mousedown', (e) => {
 window.addEventListener('resize', () => menu.close());
 window.addEventListener('scroll', () => menu.close());
 
-// Ctrl/Cmd + Enter — отправка
+// ctrl/cmd + enter - отправка
 $('#compose').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#compose').requestSubmit(); }
 });
-// Enter в заголовке переводит фокус на текст
+// enter в заголовке переводит фокус на текст
 $('#f-title').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('#f-body').focus(); }
 });
@@ -206,7 +206,7 @@ $('#f-body').addEventListener('input', () => {
   const t = $('#f-body'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 320) + 'px';
 });
 
-/* ---------------- Палитра команд (Ctrl+K) ---------------- */
+/* палитра команд (ctrl+k) */
 const palette = {
   el: $('#palette'),
   input: $('#palette-q'),
@@ -299,7 +299,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------------- Журнал: сегменты-фильтры со счётчиками ---------------- */
+/* журнал: сегменты-фильтры со счетчиками */
 function updateSegCounts() {
   document.querySelectorAll('#log-seg button').forEach((b) => {
     const f = b.dataset.f;
@@ -315,10 +315,10 @@ $('#log-seg').addEventListener('click', (e) => {
 });
 ['notification:rejected', 'notification:processed', 'notification:cancelled'].forEach((ev) => bus.subscribe(ev, updateSegCounts));
 
-/* ---------------- Настройки ---------------- */
+/* настройки */
 document.querySelectorAll('.btn-save').forEach((b) => b.addEventListener('click', () => $('#s-save').click()));
 
-// Очистка журнала — подтверждение повторным нажатием (как в «опасной зоне» Vercel/GitHub)
+// очистка журнала - подтверждение повторным нажатием
 let clearArmed = null;
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('#s-clear');
@@ -330,7 +330,7 @@ document.addEventListener('click', (e) => {
   clearArmed = setTimeout(() => { clearArmed = null; btn.textContent = 'Очистить журнал'; btn.classList.remove('armed'); }, 3000);
 }, true);
 
-/* ---------------- Старт ---------------- */
+/* старт */
 syncComposer();
 updateSegCounts();
 
@@ -344,12 +344,12 @@ document.querySelectorAll('[data-tip]').forEach((b) => b.setAttribute('aria-labe
   else if (o && MENUS[o]) menu.open($(`[data-menu="${o}"]`), MENUS[o]);
 })();
 
-/* =========================================================================
- *  ОБОЛОЧКА КАБИНЕТА: меню, главная страница, шаги создания рассылки
- * ========================================================================= */
+/*
+ *  оболочка кабинета: меню, главная страница, шаги создания рассылки
+ */
 const sendTab = () => $('[data-tab="send"]');
 
-// раскрывающаяся группа «Рассылки»
+// раскрывающаяся группа «рассылки»
 document.querySelectorAll('.nav-group-head').forEach((h) =>
   h.addEventListener('click', () => h.parentElement.classList.toggle('open')));
 
@@ -359,16 +359,16 @@ document.addEventListener('click', (e) => {
   if (g) openTab($(`[data-tab="${g.dataset.goto}"]`));
 });
 
-// большая кнопка «Создать рассылку»
+// большая кнопка «создать рассылку»
 $('#create-btn').addEventListener('click', () => { openTab(sendTab()); $('#f-title').focus(); });
 
-// быстрое создание: только Email или только SMS
+// быстрое создание: только email или только sms
 document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#f-channels input').forEach((c) => { c.checked = c.value === b.dataset.quick; });
   syncComposer(); openTab(sendTab()); $('#f-title').focus();
 }));
 
-// при открытии вкладки — обновить главную и отметить просмотр истории
+// при открытии вкладки - обновить главную и отметить просмотр истории
 const baseOpenTab = openTab;
 openTab = function (btn) {
   baseOpenTab(btn);
@@ -377,7 +377,7 @@ openTab = function (btn) {
   renderDashboard();
 };
 
-// главная: чек-лист «Давайте начнём», последние рассылки, расходы
+// главная: чек-лист «давайте начнем», последние рассылки, расходы
 function renderDashboard() {
   const recs = store.records;
   const steps = [
@@ -416,7 +416,7 @@ $('#onboarding').addEventListener('click', (e) => {
   if (e.target.closest('[data-skip]')) e.target.closest('li').classList.add('skipped');
 });
 
-// шаги мастера на вкладке «Новая рассылка»
+// шаги мастера на вкладке «новая рассылка»
 function updateWizard(sent) {
   const f = readForm();
   const state = [!!f.recipient.trim(), !!(f.title.trim() && f.body.trim()), f.channels.length > 0, !!sent];
