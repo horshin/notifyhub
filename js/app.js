@@ -1,7 +1,7 @@
 /*
- *  контроллер и представление (слой ui)
- *  слой ui общается с доменной логикой только через facade, command,
- *  builder и подписки observer, поэтому слои разделены (layered / mvc)
+ *  controller and pages (ui part)
+ *  the ui works with the logic only through facade, command,
+ *  builder and observer, so the parts are separate (layered / mvc)
  */
 
 const $ = (s) => document.querySelector(s);
@@ -19,7 +19,7 @@ const CHANNEL_NAMES = { email: 'Email', sms: 'SMS', push: 'Push', telegram: 'Tel
 const chIcon = (c) => `<i title="${CHANNEL_NAMES[c] || c}">${icon(c)}</i>`;
 const LABEL_TO_STATE = { 'Черновик': 'draft', 'В очереди': 'queued', 'Доставлено': 'delivered', 'Ошибка': 'failed', 'Отклонено': 'rejected', 'Отозвано': 'recalled' };
 
-/* модель журнала (хранится в localStorage) */
+/* history data (saved in localStorage) */
 const store = {
   records: JSON.parse(localStorage.getItem('nh_log') || '[]'),
   upsert(n) {
@@ -44,12 +44,12 @@ const store = {
   clear() { this.records = []; localStorage.removeItem('nh_log'); },
 };
 
-/* подписчики (observer) */
-// 1) журнал
+/* subscribers (observer) */
+// 1) history
 ['notification:rejected', 'notification:processed', 'notification:cancelled']
   .forEach((e) => bus.subscribe(e, ({ notification }) => { store.upsert(notification); renderLog(); renderStats(); }));
 
-// 2) лента событий
+// 2) event list
 bus.subscribe('*', ({ event, notification, error }) => {
   const li = document.createElement('li');
   const t = new Date().toLocaleTimeString('ru-RU');
@@ -60,7 +60,7 @@ bus.subscribe('*', ({ event, notification, error }) => {
   while ($('#event-feed').children.length > 30) $('#event-feed').lastChild.remove();
 });
 
-// 3) всплывающие уведомления
+// 3) toasts
 bus.subscribe('notification:processed', ({ notification: n }) => {
   const ok = n.lifecycle.state.name === 'delivered';
   toast(ok ? `Доставлено: «${n.title}»` : `Не доставлено: ${n.lifecycle.reason}`, ok ? 'ok' : 'err');
@@ -68,10 +68,10 @@ bus.subscribe('notification:processed', ({ notification: n }) => {
 bus.subscribe('notification:rejected', ({ error }) => toast(error, 'err'));
 bus.subscribe('notification:cancelled', ({ notification: n }) => toast(`Отозвано: «${n.title}»`, 'warn'));
 
-// 4) счетчик истории команд
+// 4) number of commands we can undo
 bus.subscribe('history:changed', ({ size }) => { $('#undo-count').textContent = size; });
 
-/* вкладки */
+/* tabs */
 function openTab(btn) {
   const tab = btn.dataset.tab;
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
@@ -84,14 +84,14 @@ $('#tabs').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-tab]');
   if (btn) openTab(btn);
 });
-// горячие клавиши 1-6
+// hot keys 1-6
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
   const btn = document.querySelectorAll('#tabs [data-tab]')[+e.key - 1];
   if (btn) openTab(btn);
 });
 
-/* форма отправки */
+/* message form */
 function readForm() {
   return {
     recipient: $('#f-recipient').value,
@@ -111,18 +111,18 @@ function writeForm(d) {
   if (d.priority) $('#f-priority').value = d.priority;
   if (d.strategy) $('#f-strategy').value = d.strategy;
   updateCount();
-  if (typeof syncComposer === 'function') syncComposer(); // обновить чипы интерфейса (ui.js)
+  if (typeof syncComposer === 'function') syncComposer(); // update the chips (ui.js)
 }
 
 function updateCount() { $('#f-count').textContent = `${$('#f-body').value.length}/1000`; }
 $('#f-body').addEventListener('input', updateCount);
 
-// стратегии в выпадающий список
+// add strategies to the list
 DeliveryStrategyFactory.entries().forEach(([key, s]) => {
   $('#f-strategy').insertAdjacentHTML('beforeend', `<option value="${key}">${esc(s.label)}</option>`);
 });
 
-// шаблоны в выпадающий список
+// add templates to the list
 templates.list().forEach(([id, t]) => {
   $('#f-template').insertAdjacentHTML('beforeend', `<option value="${id}">${esc(t.name)}</option>`);
 });
@@ -157,7 +157,7 @@ $('#btn-undo').addEventListener('click', () => {
     if (!cmd) return toast('Нечего отменять', 'warn');
     renderResult(cmd.notification);
   } catch (err) {
-    toast(err.message, 'err'); // state запретил переход
+    toast(err.message, 'err'); // state does not allow this change
   }
 });
 
@@ -177,7 +177,7 @@ $('#btn-restore-draft').addEventListener('click', () => {
   toast(`Восстановлен черновик от ${m.savedAt.toLocaleTimeString('ru-RU')}`, 'ok');
 });
 
-/* отрисовка */
+/* show data on the page */
 function stateBadge(name, label) { return `<span class="pill s-${name}">${esc(label)}</span>`; }
 
 function stepper(history) {
@@ -277,7 +277,7 @@ function renderPatterns() {
     </div>`).join('');
 }
 
-/* настройки */
+/* settings */
 function loadSettings() {
   $('#s-sender').value = config.get('senderName');
   $('#s-limit').value = config.get('rateLimitPerMinute');
@@ -294,7 +294,7 @@ $('#s-save').addEventListener('click', () => {
 });
 $('#s-clear').addEventListener('click', () => { store.clear(); renderLog(); renderStats(); toast('Журнал очищен', 'warn'); });
 
-/* тосты */
+/* toasts */
 function toast(text, type = 'ok') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -303,7 +303,7 @@ function toast(text, type = 'ok') {
   setTimeout(() => el.remove(), 3500);
 }
 
-/* демо-режим: index.html?demo&tab=log */
+/* demo mode: index.html?demo&tab=log */
 function runDemo() {
   const rate = config.get('failureRate');
   const send = (tpl, to, ch, strategy, fail = 0, title) => {
@@ -329,7 +329,7 @@ function runDemo() {
   $('#toasts').innerHTML = '';
 }
 
-/* старт */
+/* start */
 $('#f-recipient').value = 'student@iitu.edu.kz';
 const params = new URLSearchParams(location.search);
 if (params.has('demo')) { document.body.classList.add('no-anim'); store.clear(); runDemo(); }

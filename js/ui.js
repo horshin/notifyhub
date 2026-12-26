@@ -1,7 +1,7 @@
 /*
- *  ui-компоненты: выпадающие меню, палитра команд (ctrl+k), фильтры журнала
- *  работают поверх нативных полей формы, поэтому логика паттернов
- *  в app.js не меняется
+ *  ui parts: dropdown menus, command palette (ctrl+k), history filters
+ *  they work on top of the native form fields, so the pattern logic
+ *  in app.js does not change
  */
 
 const CHANNEL_META = {
@@ -30,7 +30,7 @@ function prioIcon(p) {
     `<rect x="${1.5 + i * 5}" y="${10 - i * 3.5}" width="3" height="${4 + i * 3.5}" rx="1" fill="${i < on ? 'currentColor' : 'rgba(255,255,255,.18)'}"/>`).join('')}</svg>`;
 }
 
-/* чипы составителя */
+/* form chips */
 function checkedChannels() {
   return [...document.querySelectorAll('#f-channels input:checked')].map((c) => c.value);
 }
@@ -71,7 +71,7 @@ function detectRecipient() {
 $('#f-recipient').addEventListener('input', detectRecipient);
 ['#f-template', '#f-priority', '#f-strategy'].forEach((s) => $(s).addEventListener('change', syncComposer));
 
-/* выпадающее меню (popover) */
+/* dropdown menu (popover) */
 const menu = {
   el: $('#menu'),
   anchor: null,
@@ -193,20 +193,20 @@ document.addEventListener('mousedown', (e) => {
 window.addEventListener('resize', () => menu.close());
 window.addEventListener('scroll', () => menu.close());
 
-// ctrl/cmd + enter - отправка
+// ctrl/cmd + enter - send
 $('#compose').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#compose').requestSubmit(); }
 });
-// enter в заголовке переводит фокус на текст
+// enter in the title moves to the text
 $('#f-title').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('#f-body').focus(); }
 });
-// авто-высота текста сообщения
+// the text field grows with the text
 $('#f-body').addEventListener('input', () => {
   const t = $('#f-body'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 320) + 'px';
 });
 
-/* палитра команд (ctrl+k) */
+/* command palette (ctrl+k) */
 const palette = {
   el: $('#palette'),
   input: $('#palette-q'),
@@ -299,7 +299,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* журнал: сегменты-фильтры со счетчиками */
+/* history: filters with numbers */
 function updateSegCounts() {
   document.querySelectorAll('#log-seg button').forEach((b) => {
     const f = b.dataset.f;
@@ -315,10 +315,10 @@ $('#log-seg').addEventListener('click', (e) => {
 });
 ['notification:rejected', 'notification:processed', 'notification:cancelled'].forEach((ev) => bus.subscribe(ev, updateSegCounts));
 
-/* настройки */
+/* settings */
 document.querySelectorAll('.btn-save').forEach((b) => b.addEventListener('click', () => $('#s-save').click()));
 
-// очистка журнала - подтверждение повторным нажатием
+// clear history - click two times to confirm
 let clearArmed = null;
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('#s-clear');
@@ -330,14 +330,14 @@ document.addEventListener('click', (e) => {
   clearArmed = setTimeout(() => { clearArmed = null; btn.textContent = 'Очистить журнал'; btn.classList.remove('armed'); }, 3000);
 }, true);
 
-/* старт */
+/* start */
 syncComposer();
 updateSegCounts();
 
-// подписи для кнопок-иконок (доступность)
+// names for icon buttons (accessibility)
 document.querySelectorAll('[data-tip]').forEach((b) => b.setAttribute('aria-label', b.dataset.tip));
 
-// для скриншотов: ?demo&open=channels | strategy | palette
+// for screenshots: ?demo&open=channels | strategy | palette
 (() => {
   const o = new URLSearchParams(location.search).get('open');
   if (o === 'palette') palette.open();
@@ -345,30 +345,30 @@ document.querySelectorAll('[data-tip]').forEach((b) => b.setAttribute('aria-labe
 })();
 
 /*
- *  оболочка кабинета: меню, главная страница, шаги создания рассылки
+ *  app frame: menu, main page, steps of a new message
  */
 const sendTab = () => $('[data-tab="send"]');
 
-// раскрывающаяся группа «рассылки»
+// menu group that opens and closes
 document.querySelectorAll('.nav-group-head').forEach((h) =>
   h.addEventListener('click', () => h.parentElement.classList.toggle('open')));
 
-// переходы по ссылкам data-goto
+// links with data-goto
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-goto]');
   if (g) openTab($(`[data-tab="${g.dataset.goto}"]`));
 });
 
-// большая кнопка «создать рассылку»
+// big button for a new message
 $('#create-btn').addEventListener('click', () => { openTab(sendTab()); $('#f-title').focus(); });
 
-// быстрое создание: только email или только sms
+// quick start: only email or only sms
 document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#f-channels input').forEach((c) => { c.checked = c.value === b.dataset.quick; });
   syncComposer(); openTab(sendTab()); $('#f-title').focus();
 }));
 
-// при открытии вкладки - обновить главную и отметить просмотр истории
+// when a tab opens - update the main page and mark history as seen
 const baseOpenTab = openTab;
 openTab = function (btn) {
   baseOpenTab(btn);
@@ -377,7 +377,7 @@ openTab = function (btn) {
   renderDashboard();
 };
 
-// главная: чек-лист «давайте начнем», последние рассылки, расходы
+// main page: first steps, last messages, cost
 function renderDashboard() {
   const recs = store.records;
   const steps = [
@@ -416,7 +416,7 @@ $('#onboarding').addEventListener('click', (e) => {
   if (e.target.closest('[data-skip]')) e.target.closest('li').classList.add('skipped');
 });
 
-// шаги мастера на вкладке «новая рассылка»
+// steps on the new message tab
 function updateWizard(sent) {
   const f = readForm();
   const state = [!!f.recipient.trim(), !!(f.title.trim() && f.body.trim()), f.channels.length > 0, !!sent];

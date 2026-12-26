@@ -1,7 +1,7 @@
 /*
- *  модуль «админка» - представление
- *  отрисовка страниц и обработка действий, с моделью общается через
- *  orderService (command, factory method) и подписки на события (observer)
+ *  admin panel - pages
+ *  shows pages and handles clicks, works with the model through
+ *  orderService (command, factory method) and events (observer)
  */
 
 const view = { wh: '', slot: '', status: 'active', q: '', courier: '', date: todayStr(), selected: null, collapsed: {}, userRole: 'client' };
@@ -19,7 +19,7 @@ const fmtDate = (iso) => new Date(iso).toLocaleDateString('ru-RU');
 const orderPill = (s) => `<span class="pill o-${s}">${ORDER_LABELS[s]}</span>`;
 const options = (list, sel) => list.map(([v, t]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 
-/* боковое меню: склады */
+/* side menu: warehouses */
 function renderWarehouses() {
   const cities = [...new Set(WAREHOUSES.map((w) => w.city))];
   const count = (id) => adminStore.data.orders.filter((o) => (!id || o.warehouse === id) && o.state === 'new').length;
@@ -36,9 +36,9 @@ $('#wh-list').addEventListener('click', (e) => {
   openTab($('[data-tab="orders"]'));
   renderAdmin();
 });
-/* поиск в боковом меню
- * фильтрует разделы меню и склады по мере ввода, ниже показывает найденные заказы
- * enter открывает единственный найденный раздел или ищет по заказам, esc очищает */
+/* search in the side menu
+ * filters the menu and warehouses while you type, shows found orders below
+ * enter opens the only result or searches orders, esc clears the search */
 const norm = (t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 const hits = (text, q) => q.split(' ').every((w) => norm(text).includes(w));
 
@@ -53,7 +53,7 @@ function findOrders(q) {
 function applySideFilter() {
   const q = norm($('#side-search').value);
   const nav = $('#tabs');
-  // склады
+  // warehouses
   let whShown = 0;
   document.querySelectorAll('#wh-list .wh').forEach((b) => {
     const w = whById(b.dataset.wh);
@@ -65,7 +65,7 @@ function applySideFilter() {
     while (n && !n.classList.contains('wh-city')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
     c.hidden = !!q && !any;
   });
-  // разделы меню
+  // menu items
   let navShown = 0;
   nav.querySelectorAll(':scope > button[data-tab]').forEach((b) => {
     const ok = !q || hits(`${b.textContent} ${b.dataset.title} ${b.dataset.keys || ''}`, q);
@@ -82,7 +82,7 @@ function applySideFilter() {
     if (q) { if (!('was' in g.dataset)) g.dataset.was = g.classList.contains('open') ? '1' : ''; g.classList.toggle('open', any); }
     else if ('was' in g.dataset) { g.classList.toggle('open', g.dataset.was === '1' || !!g.querySelector('.active')); delete g.dataset.was; }
   });
-  // заказы
+  // orders
   const box = $('#side-found');
   const orders = q.length >= 2 ? findOrders(q) : [];
   box.hidden = !q;
@@ -111,7 +111,7 @@ $('#side-found').addEventListener('click', (e) => {
   openTab($('[data-tab="orders"]')); renderAdmin();
 });
 
-/* заказы */
+/* orders */
 function filteredOrders(ignoreSlot) {
   const q = view.q.toLowerCase();
   return adminStore.data.orders.filter((o) => {
@@ -126,7 +126,7 @@ function renderOrders() {
   const base = filteredOrders(true);
   const inStatus = (o) => STATUS_GROUPS[view.status].some(([s]) => s === o.state);
 
-  // слоты доставки: новые / всего
+  // delivery time: new / all
   $('#o-slots').innerHTML = [['', 'Все интервалы']].concat(SLOTS.map((s) => [s, s])).map(([s, t]) => {
     const list = base.filter((o) => !s || o.slot === s);
     return `<button class="slot ${view.slot === s ? 'on' : ''}" data-slot="${s}"><b>${t}</b>
@@ -253,7 +253,7 @@ $('#o-detail').addEventListener('change', (e) => {
   if (e.target.id === 'od-courier') { orderService.setCourier(view.selected, e.target.value); renderAdmin(); }
 });
 
-/* остатки */
+/* stock */
 function renderStock() {
   const st = adminStore.data.stock;
   $('#stock-cards').innerHTML = WAREHOUSES.map((w) => {
@@ -268,7 +268,7 @@ function renderStock() {
     <td class="num"><b>${WAREHOUSES.reduce((a, w) => a + st[w.id][p.id], 0)}</b></td></tr>`).join('');
 }
 
-/* оприходование и перемещение */
+/* add goods and move goods */
 const whOptions = (sel) => options(WAREHOUSES.map((w) => [w.id, `${w.city} · ${w.name}`]), sel);
 const prOptions = (sel) => options(PRODUCTS.map((p) => [p.id, p.name]), sel);
 
@@ -305,7 +305,7 @@ $('#tr-form').addEventListener('submit', (e) => {
   postDoc('transfer', { from: $('#tr-from').value, to: $('#tr-to').value, product: $('#tr-product').value, qty: +$('#tr-qty').value }, e.target);
 });
 
-/* пользователи */
+/* users */
 function renderUsers() {
   document.querySelectorAll('#u-role button').forEach((b) => b.classList.toggle('on', b.dataset.r === view.userRole));
   const list = adminStore.data.users.filter((u) => (view.userRole === 'client') === (u.role === 'client'));
@@ -329,7 +329,7 @@ $('#users-body').addEventListener('click', (e) => {
   adminStore.save(); renderUsers();
 });
 
-/* общая перерисовка */
+/* update all pages */
 function renderAdmin() {
   renderWarehouses(); renderOrders(); renderStock(); renderUsers();
   renderDocs('receipt'); renderDocs('transfer'); updateTransferHint();
@@ -341,7 +341,7 @@ $('#o-courier').innerHTML = '<option value="">Все курьеры</option>' + 
 initDocForms();
 (() => {
   const p = new URLSearchParams(location.search);
-  if (p.has('demo') && !adminStore.data.docs.length) {      // демо: пара документов и собранный заказ
+  if (p.has('demo') && !adminStore.data.docs.length) {      // demo: some documents and one packed order
     orderService.postDocument('receipt', { to: 'w1', product: 'p6', qty: 20, supplier: 'ТОО «АгроПоставка»' });
     orderService.postDocument('transfer', { from: 'w1', to: 'w2', product: 'p6', qty: 5 });
     orderService.run(7400101, 'pick');

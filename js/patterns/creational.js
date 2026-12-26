@@ -1,11 +1,11 @@
 /*
- *  порождающие паттерны (creational)
+ *  creational patterns
  *  singleton, factory method, builder, prototype
  */
 
 /* 1. singleton
- * AppConfig - единственный экземпляр настроек приложения
- * все модули получают одну и ту же копию через AppConfig.getInstance()
+ * AppConfig - the only settings object in the app
+ * all parts get the same object with AppConfig.getInstance()
  */
 class AppConfig {
   static #instance = null;
@@ -18,9 +18,9 @@ class AppConfig {
     this.settings = Object.assign(
       {
         senderName: 'NotifyHub',
-        rateLimitPerMinute: 5,      // для proxy
-        quietHours: false,          // для chain of responsibility
-        failureRate: 0.15,          // вероятность «сбоя» провайдера (демо)
+        rateLimitPerMinute: 5,      // for proxy
+        quietHours: false,          // for chain of responsibility
+        failureRate: 0.15,          // chance of a service error (demo)
       },
       saved
     );
@@ -40,10 +40,10 @@ class AppConfig {
 }
 
 /* 2. factory method
- * ChannelFactory.create(type) скрывает, какой конкретный класс канала
- * создается, чтобы добавить новый канал - регистрируем его в фабрике,
- * остальной код не меняется (принцип открытости/закрытости)
- * сами классы каналов описаны в behavioral.js (template method)
+ * ChannelFactory.create(type) hides the class of the channel
+ * to add a new channel, we register it in the factory,
+ * the old code does not change (open/closed principle)
+ * channel classes are in behavioral.js (template method)
  */
 class ChannelFactory {
   static #registry = {};
@@ -62,8 +62,8 @@ class ChannelFactory {
 }
 
 /* 3. builder
- * NotificationItem имеет много необязательных полей, builder позволяет
- * собирать объект пошагово и читабельно:
+ * NotificationItem has many optional fields, builder helps us
+ * make the object step by step:
  *   new NotificationBuilder().to('a@b.kz').title('hi').via('email').build()
  */
 class NotificationItem {
@@ -104,8 +104,8 @@ class NotificationBuilder {
 }
 
 /* 4. prototype
- * шаблоны сообщений хранятся как прототипы, пользователь не создает
- * сообщение с нуля, а клонирует готовый шаблон и подставляет данные
+ * message templates are prototypes, the user does not write
+ * a message from zero, we copy a template and add the data
  */
 class MessageTemplate {
   constructor(name, title, body, channels, priority = 'normal') {
@@ -117,7 +117,7 @@ class MessageTemplate {
   }
 
   clone() {
-    // глубокая копия - изменение клона не затрагивает оригинал
+    // full copy - changes in the copy do not change the original
     return new MessageTemplate(this.name, this.title, this.body, [...this.channels], this.priority);
   }
 
@@ -134,6 +134,6 @@ class TemplateRegistry {
     this.prototypes = new Map();
   }
   add(id, tpl) { this.prototypes.set(id, tpl); }
-  get(id)      { return this.prototypes.get(id)?.clone(); } // всегда отдаем клон
+  get(id)      { return this.prototypes.get(id)?.clone(); } // always return a copy
   list()       { return [...this.prototypes.entries()]; }
 }

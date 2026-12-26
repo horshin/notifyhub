@@ -1,28 +1,28 @@
 /*
- *  поведенческие паттерны (behavioral)
+ *  behavioral patterns
  *  template method, strategy, observer, command, chain of responsibility,
  *  state, memento
  */
 
 /* 9. template method
- * BaseChannel.send() задает фиксированный алгоритм отправки:
- *   validateAddress → format → transport → результат
- * подклассы переопределяют только отдельные шаги
+ * BaseChannel.send() has fixed steps:
+ *   validateAddress → format → transport → result
+ * child classes change only some steps
  */
 class BaseChannel {
   constructor(name, icon, cost) {
     this.name = name;
     this.icon = icon;
-    this.cost = cost; // условная стоимость отправки, тенге (для strategy)
+    this.cost = cost; // demo price of one message, tenge (for strategy)
   }
 
-  // шаблонный метод - не переопределяется
+  // template method - child classes do not change it
   send(n) {
     if (!this.validateAddress(n.recipient)) {
       return { ok: false, retryable: false, channel: this.name, details: 'Неверный формат адреса для канала' };
     }
     const payload = this.format(n);
-    // имитация сбоя внешнего провайдера
+    // demo error of a message service
     if (Math.random() < AppConfig.getInstance().get('failureRate')) {
       return { ok: false, channel: this.name, details: 'Провайдер временно недоступен' };
     }
@@ -30,10 +30,10 @@ class BaseChannel {
     return { ok: r.ok, channel: this.name, details: `ID: ${r.providerId}`, cost: this.cost };
   }
 
-  // «шаги» с поведением по умолчанию (hook-методы)
+  // steps with default behavior (hook methods)
   validateAddress(addr) { return addr.length > 0; }
   format(n) { return { title: n.title, body: n.body }; }
-  // абстрактный шаг
+  // abstract step
   transport() { throw new Error('transport() должен быть реализован'); }
 }
 
@@ -61,17 +61,17 @@ class TelegramChannel extends BaseChannel {
   transport(to, t, b) { return this.adapter.deliver(to, t, b); }
 }
 
-// регистрация каналов в фабрике (factory method)
+// add channels to the factory (factory method)
 ChannelFactory.register('email', () => new EmailChannel());
 ChannelFactory.register('sms', () => new SmsChannel());
 ChannelFactory.register('push', () => new PushChannel());
 ChannelFactory.register('telegram', () => new TelegramChannel());
 
 /* 10. strategy
- * алгоритм доставки выбирается во время выполнения:
- *  - AllChannelsStrategy  - отправить во все выбранные каналы
- *  - FailoverStrategy     - по очереди, до первого успеха
- *  - CheapestFirstStrategy - как failover, но начиная с самого дешевого
+ * we choose the way to send while the app is running:
+ *  - AllChannelsStrategy  - send to all chosen channels
+ *  - FailoverStrategy     - one by one, stop after the first success
+ *  - CheapestFirstStrategy - like failover, but starts with the cheapest
  */
 class AllChannelsStrategy {
   label = 'Во все каналы';
@@ -114,8 +114,8 @@ class DeliveryStrategyFactory {
 }
 
 /* 11. observer
- * EventBus - издатель, а журнал, статистика и всплывающие уведомления -
- * подписчики, которые ничего не знают друг о друге
+ * EventBus sends events, history, statistics and toasts
+ * listen to them and do not know about each other
  */
 class EventBus {
   constructor() { this.listeners = {}; }
@@ -133,8 +133,8 @@ class EventBus {
 }
 
 /* 12. command
- * каждое действие пользователя - объект-команда с execute()/undo()
- * CommandHistory хранит историю и позволяет отменить последнее действие
+ * each user action is an object with execute()/undo()
+ * CommandHistory keeps the commands and can undo the last one
  */
 class SendNotificationCommand {
   constructor(facade, notification) {
@@ -165,8 +165,8 @@ class CommandHistory {
 }
 
 /* 13. chain of responsibility
- * перед отправкой уведомление проходит цепочку проверок
- * каждый обработчик либо возвращает ошибку, либо передает дальше
+ * a message goes through a chain of checks before sending
+ * each check returns an error or passes the message to the next one
  */
 class Handler {
   setNext(h) { this.next = h; return h; }
@@ -224,12 +224,12 @@ function buildValidationChain() {
 }
 
 /* 14. state
- * жизненный цикл уведомления, поведение методов queue/deliver/fail/cancel
- * зависит от текущего состояния; недопустимые переходы запрещены
+ * life of a message, queue/deliver/fail/cancel work differently
+ * in each state, wrong changes are not allowed
  *
- *   черновик → в очереди → доставлено → отозвано
- *        ↓          ↓
- *    отклонено   ошибка
+ *   draft → queued → delivered → recalled
+ *     ↓        ↓
+ *  rejected  failed
  */
 class NotificationState {
   constructor(ctx) { this.ctx = ctx; }
@@ -294,8 +294,8 @@ class NotificationContext {
 }
 
 /* 15. memento
- * снимки черновика формы, редактор (originator) создает снимок,
- * DraftCaretaker хранит их, не заглядывая внутрь, и может восстановить
+ * saved copies of the form, the editor (originator) makes a copy,
+ * DraftCaretaker keeps it, does not look inside and can restore it
  */
 class DraftMemento {
   #state;

@@ -1,19 +1,19 @@
 /*
- *  модуль «админка» - модель
- *  заказы, склады, документы движения товаров, пользователи
+ *  admin panel - model
+ *  orders, warehouses, documents, users
  *
- *  паттерны модуля:
- *   - state            - статусы заказа (OrderState и наследники)
- *   - command          - действия с заказом с возможностью отмены (OrderActionCommand)
- *   - factory method   - создание складских документов (DocumentFactory)
- *   - template method  - общий алгоритм проведения документа (WarehouseDocument.post)
- *   - observer → facade - смена статуса заказа порождает уведомление клиенту
- *   - prototype        - тексты уведомлений берутся клонированием шаблонов
+ *  patterns in this file:
+ *   - state            - order statuses (OrderState and its child classes)
+ *   - command          - order actions with undo (OrderActionCommand)
+ *   - factory method   - makes warehouse documents (DocumentFactory)
+ *   - template method  - the same steps for every document (WarehouseDocument.post)
+ *   - observer → facade - an order change sends a message to the client
+ *   - prototype        - message texts are copies of templates
  *
- *  все данные вымышленные (демо)
+ *  all data is not real (demo)
  */
 
-/* справочники */
+/* basic data */
 const WAREHOUSES = [
   { id: 'w1', city: 'Алматы', name: 'Склад «Север»', short: 'Север' },
   { id: 'w2', city: 'Алматы', name: 'Склад «Юг»', short: 'Юг' },
@@ -40,14 +40,14 @@ const prById = (id) => PRODUCTS.find((p) => p.id === id);
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const money = (n) => n.toLocaleString('ru-RU') + ' ₸';
 
-/* 1. state: статусы заказа
- * каждый статус - отдельный класс, он сам решает, какие действия разрешены,
- * поэтому в интерфейсе и сервисе нет длинных if/switch по статусам */
+/* 1. state: order statuses
+ * each status is a class, it knows what actions are allowed,
+ * so we do not need long if/switch in the ui and the service */
 class OrderState {
   constructor(ctx) { this.ctx = ctx; }
   get name() { return 'base'; }
   get label() { return ''; }
-  get actions() { return []; }                       // разрешенные действия
+  get actions() { return []; }                       // allowed actions
   pick()    { throw new Error(`Нельзя собрать заказ в статусе «${this.label}»`); }
   ship()    { throw new Error(`Нельзя передать курьеру заказ в статусе «${this.label}»`); }
   deliver() { throw new Error(`Нельзя отметить доставленным заказ в статусе «${this.label}»`); }
@@ -85,7 +85,7 @@ class CancelledOrderState extends OrderState {
 const ORDER_STATES = { new: NewOrderState, picked: PickedOrderState, shipped: ShippedOrderState, delivered: DeliveredOrderState, cancelled: CancelledOrderState };
 const ORDER_LABELS = Object.fromEntries(Object.entries(ORDER_STATES).map(([k, S]) => [k, new S().label]));
 
-/** контекст state: оборачивает запись заказа и хранит текущий объект-состояние */
+/** state context: keeps the order and its current state object */
 class OrderContext {
   constructor(record) {
     this.record = record;
@@ -99,14 +99,14 @@ class OrderContext {
   can(action) { return this.state.actions.includes(action); }
 }
 
-/* 2. template method + factory method: документы
- * проведение любого документа идет по одному алгоритму: проверить → применить → вернуть запись
- * подклассы переопределяют только шаги validate() и apply() */
+/* 2. template method + factory method: documents
+ * every document has the same steps: check → apply → return the record
+ * child classes change only validate() and apply() */
 class WarehouseDocument {
   constructor(data) { this.data = data; }
   get type() { return 'base'; }
   get title() { return 'Документ'; }
-  post(stock) {                                      // шаблонный метод
+  post(stock) {                                      // template method
     this.validate(stock);
     this.apply(stock);
     return { ...this.data, type: this.type, title: this.title, time: new Date().toISOString() };
@@ -146,7 +146,7 @@ class TransferDocument extends WarehouseDocument {
   }
 }
 
-/** factory method: интерфейс создает документ по типу и не знает конкретных классов */
+/** factory method: the ui makes a document by type and does not know the class */
 class DocumentFactory {
   static #registry = { receipt: ReceiptDocument, transfer: TransferDocument };
   static create(type, data) {
@@ -156,14 +156,14 @@ class DocumentFactory {
   }
 }
 
-/* хранилище админки (localStorage) */
+/* admin data (localStorage) */
 function seedAdmin() {
   const stock = {};
   WAREHOUSES.forEach((w, wi) => {
     stock[w.id] = {};
     PRODUCTS.forEach((p, pi) => { stock[w.id][p.id] = ((pi * 7 + wi * 11) % 23) + 3; });
   });
-  stock.w2.p6 = 2; stock.w3.p9 = 1;                  // мало на складе - для подсветки
+  stock.w2.p6 = 2; stock.w3.p9 = 1;                  // only a few items left - to show them in red
 
   const users = [
     { id: 'u1', role: 'client', name: 'Айдана Сериккызы', phone: '+7 701 482 19 07', email: 'aidana.s@mail.kz', city: 'Алматы', channels: ['sms', 'push'] },
@@ -226,9 +226,9 @@ const adminStore = {
   total(o) { return o.items.reduce((a, i) => a + prById(i.product).price * i.qty, 0); },
 };
 
-/* 3. command: действия с заказом
- * каждое действие - объект с execute()/undo(), перед выполнением команда
- * запоминает заказ и остатки склада, поэтому любое действие можно отменить */
+/* 3. command: order actions
+ * each action is an object with execute()/undo(), before the action the command
+ * saves the order and the stock, so we can undo any action */
 class OrderActionCommand {
   constructor(service, orderId, action) { Object.assign(this, { service, orderId, action }); }
   execute() {
@@ -239,13 +239,13 @@ class OrderActionCommand {
   undo() { this.service.restore(this.before); }
 }
 
-/* сервис заказов и склада */
+/* order and warehouse service */
 const ACTION_LABELS = { pick: 'Собрать', ship: 'Передать курьеру', deliver: 'Доставлен', cancel: 'Отменить' };
 
 class OrderService {
   constructor(bus) {
     this.bus = bus;
-    this.history = new CommandHistory(new EventBus());   // своя история команд для заказов
+    this.history = new CommandHistory(new EventBus());   // separate command history for orders
   }
 
   run(orderId, action) {
@@ -265,7 +265,7 @@ class OrderService {
     if (action === 'pick') {
       const lack = ctx.can('pick') && o.items.find((i) => stock[i.product] < i.qty);
       if (lack) throw new Error(`Не хватает товара «${prById(lack.product).name}» на складе «${whById(o.warehouse).short}»`);
-      ctx.state.pick();                                  // state сам проверит, разрешен ли переход
+      ctx.state.pick();                                  // state checks if this change is allowed
       o.items.forEach((i) => { stock[i.product] -= i.qty; });
     } else if (action === 'ship') {
       if (!o.courier) throw new Error('Сначала назначьте курьера');
@@ -275,7 +275,7 @@ class OrderService {
     } else if (action === 'cancel') {
       const wasPicked = o.state === 'picked';
       ctx.state.cancel();
-      if (wasPicked) o.items.forEach((i) => { stock[i.product] += i.qty; });   // вернуть на склад
+      if (wasPicked) o.items.forEach((i) => { stock[i.product] += i.qty; });   // return goods to the stock
     }
     adminStore.save();
     this.bus.emit('order:changed', { order: o, action });
@@ -305,9 +305,9 @@ class OrderService {
   }
 }
 
-/* 4. observer → facade: уведомления
- * подписчик слушает события админки и отправляет уведомления через NotificationFacade
- * тексты - клоны шаблонов-прототипов (prototype) */
+/* 4. observer → facade: messages
+ * a subscriber listens to admin events and sends messages with NotificationFacade
+ * texts are copies of templates (prototype) */
 [
   ['order-picked', new MessageTemplate('Заказ собран', 'Заказ №{id} собран', '{name}, ваш заказ №{id} собран и скоро будет передан курьеру.', ['sms', 'push'])],
   ['order-shipped', new MessageTemplate('Заказ в пути', 'Заказ №{id} в пути', '{name}, курьер {courier} везёт ваш заказ. Интервал доставки: {slot}.', ['sms', 'push'])],

@@ -1,28 +1,28 @@
 /*
- *  структурные паттерны (structural)
+ *  structural patterns
  *  adapter, decorator, proxy, facade
  */
 
 /* 5. adapter
- * «сторонние» api провайдеров имеют свои несовместимые интерфейсы
- * адаптеры приводят их к единому интерфейсу deliver(to, title, body)
+ * message services have different methods
+ * adapters give them one method: deliver(to, title, body)
  */
 
-// сторонний sms-шлюз (интерфейс менять нельзя)
+// sms service (we cannot change its methods)
 class LegacySmsGateway {
   transmitSMS(phoneNumber, text) {
     return { status_code: 200, msg_id: 'SMS' + Math.floor(Math.random() * 1e6), chars: text.length };
   }
 }
 
-// сторонний push-сервис (интерфейс менять нельзя)
+// push service (we cannot change its methods)
 class CloudPushService {
   push(payload) {
     return { ok: true, ticket: 'PUSH-' + Math.random().toString(36).slice(2, 8), device: payload.token };
   }
 }
 
-// сторонний сервис мессенджера
+// messenger service
 class TelegramBotApi {
   sendMessage(chatId, markdown) {
     return { ok: true, result: { message_id: Math.floor(Math.random() * 99999), chat: { id: chatId } } };
@@ -54,8 +54,8 @@ class TelegramAdapter {
 }
 
 /* 6. decorator
- * динамически добавляем каналу новое поведение, не меняя его класс:
- * подпись, шифрование, повторные попытки, декораторы можно комбинировать
+ * adds new features to a channel and does not change its class:
+ * signature, encryption, retry, we can use them together
  */
 class ChannelDecorator {
   constructor(channel) { this.wrapped = channel; }
@@ -99,8 +99,8 @@ class RetryDecorator extends ChannelDecorator {
 }
 
 /* 7. proxy
- * RateLimitProxy контролирует доступ к реальному каналу:
- * не более n отправок в минуту на канал (защита от спама и перерасхода)
+ * RateLimitProxy controls access to the real channel:
+ * no more than n messages per minute (against spam and extra cost)
  */
 class RateLimitProxy {
   constructor(channel) {
@@ -123,9 +123,9 @@ class RateLimitProxy {
 }
 
 /* 8. facade
- * NotificationFacade - единая простая точка входа для ui
- * внутри: валидация (chain), выбор стратегии (strategy), каналы
- * (factory + decorator + proxy), смена состояний (state), события (observer)
+ * NotificationFacade - one simple entry point for the ui
+ * inside: checks (chain), way to send (strategy), channels
+ * (factory + decorator + proxy), states (state), events (observer)
  */
 class NotificationFacade {
   constructor(bus) {
@@ -133,7 +133,7 @@ class NotificationFacade {
     this.validator = buildValidationChain();
     this.channels = {};
     for (const type of ChannelFactory.types()) {
-      // factory method создает канал, затем оборачиваем decorator'ами и proxy
+      // factory method makes a channel, then we wrap it in decorators and proxy
       let ch = ChannelFactory.create(type);
       ch = new RetryDecorator(ch, 3);
       ch = new SignatureDecorator(ch);
