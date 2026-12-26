@@ -174,12 +174,12 @@ function seedAdmin() {
     { id: 'u6', role: 'client', name: 'Руслан Беков', phone: '+7 775 150 89 36', email: 'beko.ruslan@gmail.com', city: 'Астана', channels: ['push', 'sms'] },
     { id: 'u7', role: 'client', name: 'Камила Жумабаева', phone: '+7 708 427 70 53', email: 'kamila.zh@yandex.kz', city: 'Алматы', channels: ['telegram'] },
     { id: 'u8', role: 'client', name: 'Даурен Оспанов', phone: '+7 771 893 06 28', email: 'd.ospanov@mail.kz', city: 'Астана', channels: ['sms'] },
-    { id: 's1', role: 'storekeeper', name: 'Нурлан Абенов', phone: '+7 700 214 58 61', email: 'sklad.sever@notifyhub.kz', warehouse: 'w1', channels: ['telegram'] },
-    { id: 's2', role: 'storekeeper', name: 'Сауле Маратова', phone: '+7 707 342 91 17', email: 'sklad.yug@notifyhub.kz', warehouse: 'w2', channels: ['sms'] },
-    { id: 's3', role: 'storekeeper', name: 'Арман Тулегенов', phone: '+7 778 506 23 49', email: 'sklad.esil@notifyhub.kz', warehouse: 'w3', channels: ['push'] },
-    { id: 's4', role: 'operator', name: 'Жанна Ким', phone: '+7 701 777 15 02', email: 'operator@notifyhub.kz', city: 'Алматы', channels: ['email'] },
-    { id: 's5', role: 'courier', name: 'Ерлан К.', phone: '+7 705 618 30 74', email: 'erlan.k@notifyhub.kz', city: 'Алматы', channels: ['push'] },
-    { id: 's6', role: 'courier', name: 'Асель Т.', phone: '+7 747 129 64 88', email: 'asel.t@notifyhub.kz', city: 'Алматы', channels: ['push'] },
+    { id: 's1', role: 'storekeeper', name: 'Нурлан Абенов', phone: '+7 700 214 58 61', email: 'sklad.sever@admin-panel.kz', warehouse: 'w1', channels: ['telegram'] },
+    { id: 's2', role: 'storekeeper', name: 'Сауле Маратова', phone: '+7 707 342 91 17', email: 'sklad.yug@admin-panel.kz', warehouse: 'w2', channels: ['sms'] },
+    { id: 's3', role: 'storekeeper', name: 'Арман Тулегенов', phone: '+7 778 506 23 49', email: 'sklad.esil@admin-panel.kz', warehouse: 'w3', channels: ['push'] },
+    { id: 's4', role: 'operator', name: 'Жанна Ким', phone: '+7 701 777 15 02', email: 'operator@admin-panel.kz', city: 'Алматы', channels: ['email'] },
+    { id: 's5', role: 'courier', name: 'Ерлан К.', phone: '+7 705 618 30 74', email: 'erlan.k@admin-panel.kz', city: 'Алматы', channels: ['push'] },
+    { id: 's6', role: 'courier', name: 'Асель Т.', phone: '+7 747 129 64 88', email: 'asel.t@admin-panel.kz', city: 'Алматы', channels: ['push'] },
   ];
 
   const streets = {

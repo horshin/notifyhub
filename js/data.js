@@ -3,7 +3,7 @@
 const DEFAULT_TEMPLATES = [
   ['order', new MessageTemplate('Заказ отправлен', 'Заказ {order} отправлен', 'Здравствуйте, {name}! Ваш заказ {order} передан в службу доставки.', ['email', 'sms'])],
   ['code', new MessageTemplate('Код подтверждения', 'Код входа', '{name}, ваш код подтверждения: {code}. Никому его не сообщайте.', ['sms'], 'high')],
-  ['news', new MessageTemplate('Новости', 'Новое в NotifyHub', 'Привет, {name}! Мы добавили Telegram-канал и стратегию Failover.', ['email', 'push', 'telegram'], 'low')],
+  ['news', new MessageTemplate('Новости', 'Новое в Admin Panel', 'Привет, {name}! Мы добавили Telegram-канал и стратегию Failover.', ['email', 'push', 'telegram'], 'low')],
   ['alert', new MessageTemplate('Авария сервера', 'Сервер {server} недоступен', 'Внимание! Сервер {server} не отвечает. Дежурный: {name}.', ['sms', 'push', 'telegram'], 'high')],
 ];
 

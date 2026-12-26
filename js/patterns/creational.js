@@ -17,7 +17,7 @@ class AppConfig {
     const saved = JSON.parse(localStorage.getItem('nh_config') || '{}');
     this.settings = Object.assign(
       {
-        senderName: 'NotifyHub',
+        senderName: 'Admin Panel',
         rateLimitPerMinute: 5,      // for proxy
         quietHours: false,          // for chain of responsibility
         failureRate: 0.15,          // chance of a service error (demo)

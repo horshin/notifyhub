@@ -285,7 +285,7 @@ function loadSettings() {
   $('#s-quiet').checked = config.get('quietHours');
 }
 $('#s-save').addEventListener('click', () => {
-  config.set('senderName', $('#s-sender').value || 'NotifyHub');
+  config.set('senderName', $('#s-sender').value || 'Admin Panel');
   config.set('rateLimitPerMinute', Math.max(1, +$('#s-limit').value || 5));
   config.set('failureRate', Math.min(100, Math.max(0, +$('#s-fail').value)) / 100);
   config.set('quietHours', $('#s-quiet').checked);
